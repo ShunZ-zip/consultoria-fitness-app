@@ -530,6 +530,36 @@ create table if not exists student_profiles (
 );
 `;
 
+export const MIGRATION_15_SQL = `
+create or replace function block_published_edit() returns trigger as $$
+declare vid uuid; st text;
+begin
+  if tg_table_name = 'version_exercises' then
+    vid := old.version_id;
+  else
+    select version_id into vid from version_exercises where id = old.version_exercise_id;
+  end if;
+  select status into st from program_versions where id = vid;
+  if st = 'published' and (
+    current_setting('fisiq.edit_version', true) is distinct from vid::text
+    or exists (select 1 from workout_logs where version_id = vid)
+  ) then
+    raise exception 'versao publicada e imutavel';
+  end if;
+  return coalesce(new, old);
+end $$ language plpgsql;
+`;
+
+export const MIGRATION_16_SQL = `
+alter table routines add column if not exists workout_label text not null default 'none'
+  check (workout_label in ('none', 'weekday', 'number', 'alphabet'));
+`;
+
+export const MIGRATION_17_SQL = `
+alter table version_exercises add column if not exists combination_id uuid;
+alter table workout_logs add column if not exists completed_exercises uuid[] not null default '{}';
+`;
+
 // Catálogo oficial inicial (nomes e músculos provisórios; vídeos de referência em src/lib/referenceVideos.ts).
 // Taxonomia muscular PROVISÓRIA: o documento deixa a taxonomia e a ponderação para validação.
 export interface OfficialExercise { name: string; equipment: string; primary: string[]; secondary: string[] }

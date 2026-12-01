@@ -227,14 +227,14 @@ interface PrescribedSet {
   restS: number | null; tempo: string | null; note: string | null;
 }
 interface PrescribedExercise {
-  id: string; position: number; exerciseId: string; name: string;
+  id: string; position: number; exerciseId: string; name: string; combinationId: string | null;
   primaryMuscles: string[]; secondaryMuscles: string[];
   alternativeIds: string[]; alternatives: { id: string; name: string }[]; sets: PrescribedSet[];
 }
 
 export async function versionDetail(db: Db, v: VersionRow) {
-  const ex = await db.query<{ id: string; position: number; exercise_id: string; exercise_name: string; primary_muscles: string[]; secondary_muscles: string[]; alternative_ids: string[] }>(
-    `select ve.id, ve.position, ve.exercise_id, ve.exercise_name, ve.alternative_ids, e.primary_muscles, e.secondary_muscles
+  const ex = await db.query<{ id: string; position: number; exercise_id: string; exercise_name: string; combination_id: string | null; primary_muscles: string[]; secondary_muscles: string[]; alternative_ids: string[] }>(
+    `select ve.id, ve.position, ve.exercise_id, ve.exercise_name, ve.alternative_ids, ve.combination_id, e.primary_muscles, e.secondary_muscles
        from version_exercises ve join exercises e on e.id = ve.exercise_id
       where ve.version_id = $1 order by ve.position`,
     [v.id],
@@ -253,7 +253,7 @@ export async function versionDetail(db: Db, v: VersionRow) {
   const altNames = new Map(altIds.length === 0 ? [] : (await db.query<{ id: string; name: string }>(
     "select id, name from exercises where id = any($1::uuid[])", [altIds])).rows.map((r) => [r.id, r.name] as const));
   const exercises: PrescribedExercise[] = ex.rows.map((e) => ({
-    id: e.id, position: e.position, exerciseId: e.exercise_id, name: e.exercise_name,
+    id: e.id, position: e.position, exerciseId: e.exercise_id, name: e.exercise_name, combinationId: e.combination_id,
     primaryMuscles: e.primary_muscles, secondaryMuscles: e.secondary_muscles,
     alternativeIds: e.alternative_ids,
     alternatives: e.alternative_ids.map((id) => ({ id, name: altNames.get(id) ?? "?" })),
@@ -288,9 +288,15 @@ export const setInput = z.object({
   .refine((s) => !(s.rir != null && s.rpe != null), { message: "Use RIR ou RPE, não os dois" });
 
 const exercisesInput = z.array(
-  z.object({ exerciseId: uuid, alternativeIds: z.array(uuid).max(8).optional(), sets: z.array(setInput).min(1).max(30) })
+  z.object({ exerciseId: uuid, alternativeIds: z.array(uuid).max(8).optional(), combinationId: uuid.nullish(), sets: z.array(setInput).min(1).max(30) })
     .refine((e) => !(e.alternativeIds ?? []).includes(e.exerciseId), { message: "A alternativa deve ser outro exercício" }),
-).min(1).max(30);
+).min(1).max(30).refine((items) => {
+  const groups = new Map<string, string[]>();
+  for (const item of items) if (item.combinationId) {
+    groups.set(item.combinationId, [...(groups.get(item.combinationId) ?? []), item.exerciseId]);
+  }
+  return [...groups.values()].every((ids) => ids.length === 2 && ids[0] !== ids[1]);
+}, { message: "Cada combinação deve ter dois exercícios diferentes" });
 export type ExercisesInput = z.infer<typeof exercisesInput>;
 
 const weeklyFrequency = z.number().int().min(1).max(7).nullable().optional();
@@ -322,8 +328,8 @@ async function writeContent(tx: Q, versionId: string, items: ExercisesInput, nam
   for (const [i, e] of items.entries()) {
     const veId = uid();
     await tx.query(
-      "insert into version_exercises (id, version_id, position, exercise_id, exercise_name, alternative_ids) values ($1,$2,$3,$4,$5,$6::uuid[])",
-      [veId, versionId, i + 1, e.exerciseId, names.get(e.exerciseId), [...new Set(e.alternativeIds ?? [])]],
+      "insert into version_exercises (id, version_id, position, exercise_id, exercise_name, alternative_ids, combination_id) values ($1,$2,$3,$4,$5,$6::uuid[],$7)",
+      [veId, versionId, i + 1, e.exerciseId, names.get(e.exerciseId), [...new Set(e.alternativeIds ?? [])], e.combinationId ?? null],
     );
     for (const [j, s] of e.sets.entries()) {
       await tx.query(
@@ -339,7 +345,7 @@ async function writeContent(tx: Q, versionId: string, items: ExercisesInput, nam
 function detailToInput(d: Detail): { items: ExercisesInput; names: Map<string, string> } {
   const names = new Map(d.exercises.map((e) => [e.exerciseId, e.name]));
   const items: ExercisesInput = d.exercises.map((e) => ({
-    exerciseId: e.exerciseId, alternativeIds: e.alternativeIds,
+    exerciseId: e.exerciseId, alternativeIds: e.alternativeIds, combinationId: e.combinationId,
     sets: e.sets.map((s) => ({
       setType: s.setType, reps: s.reps, repsMax: s.repsMax, loadKg: s.loadKg, loadPct: s.loadPct,
       rir: s.rir, rpe: s.rpe, restS: s.restS, tempo: s.tempo, note: s.note,
@@ -398,8 +404,7 @@ export const updateDraft = route(async (ctx) => {
   const input = await body(ctx, z.object({ name: name.optional(), weeklyFrequency, exercises: exercisesInput }));
   const names = await resolveNames(ctx.db, a, input.exercises);
   await ctx.db.transaction(async (tx) => {
-    await tx.query("delete from version_sets where version_exercise_id in (select id from version_exercises where version_id = $1)", [v.id]);
-    await tx.query("delete from version_exercises where version_id = $1", [v.id]);
+    await clearVersionContent(tx, v.id);
     await writeContent(tx, v.id, input.exercises, names);
     if (input.name) await tx.query("update programs set name = $2 where id = $1", [v.program_id, input.name]);
     if (input.weeklyFrequency !== undefined) await tx.query("update programs set weekly_frequency = $2 where id = $1", [v.program_id, input.weeklyFrequency]);
@@ -407,11 +412,63 @@ export const updateDraft = route(async (ctx) => {
   return json({ id: v.id, status: "draft" });
 });
 
+async function lockUnusedVersion(tx: Q, id: string) {
+  const locked = await tx.query("select id from program_versions where id = $1 for update", [id]);
+  if (!locked.rows.length) notFound();
+  const logs = await tx.query("select 1 from workout_logs where version_id = $1 limit 1", [id]);
+  if (logs.rows.length) throw new HttpError(409, "Este treino já tem registros de execução.");
+  await tx.query("select set_config('fisiq.edit_version', $1, true)", [id]);
+}
+
+async function clearVersionContent(tx: Q, id: string) {
+  await tx.query("delete from version_sets where version_exercise_id in (select id from version_exercises where version_id = $1)", [id]);
+  await tx.query("delete from version_exercises where version_id = $1", [id]);
+}
+
+export const updatePublishedVersion = route(async (ctx) => {
+  const a = await requireActor(ctx, "trainer");
+  const v = await loadVersion(ctx.db, a, ctx.params.id);
+  if (!v.is_current) throw new HttpError(409, "Edite o treino publicado atual.");
+  const input = await body(ctx, z.object({ name, weeklyFrequency, exercises: exercisesInput }));
+  const names = await resolveNames(ctx.db, a, input.exercises);
+  await ctx.db.transaction(async (tx) => {
+    await tx.query("select id from programs where id = $1 for update", [v.program_id]);
+    await lockUnusedVersion(tx, v.id);
+    const latest = await tx.query(
+      "select id from program_versions where program_id = $1 and status = 'published' order by version desc limit 1",
+      [v.program_id]);
+    if ((latest.rows[0] as { id: string } | undefined)?.id !== v.id) throw new HttpError(409, "O treino atual mudou. Recarregue a página.");
+    await clearVersionContent(tx, v.id);
+    await writeContent(tx, v.id, input.exercises, names);
+    await tx.query("update programs set name = $2, weekly_frequency = $3 where id = $1", [v.program_id, input.name, input.weeklyFrequency ?? null]);
+    await audit(tx, a, "version.edit", { versionId: v.id, programId: v.program_id, version: v.version });
+  });
+  return json({ id: v.id, status: "published" });
+});
+
+export const deleteVersion = route(async (ctx) => {
+  const a = await requireActor(ctx, "trainer");
+  const v = await loadVersion(ctx.db, a, ctx.params.id);
+  await ctx.db.transaction(async (tx) => {
+    await tx.query("select id from programs where id = $1 for update", [v.program_id]);
+    await lockUnusedVersion(tx, v.id);
+    await tx.query("update program_versions set based_on = null where based_on = $1", [v.id]);
+    await tx.query("update suggestions set result_version_id = null where result_version_id = $1", [v.id]);
+    await tx.query("delete from suggestions where version_id = $1", [v.id]);
+    await clearVersionContent(tx, v.id);
+    await tx.query("delete from program_versions where id = $1", [v.id]);
+    await tx.query("delete from programs p where p.id = $1 and not exists (select 1 from program_versions where program_id = p.id)", [v.program_id]);
+    await audit(tx, a, "version.delete", { versionId: v.id, programId: v.program_id, version: v.version });
+  });
+  return json({ studentId: v.student_id });
+});
+
 export const publishVersion = route(async (ctx) => {
   const a = await requireActor(ctx, "trainer");
   const v = await loadVersion(ctx.db, a, ctx.params.id);
   if (v.status === "published") throw new HttpError(409, "Treino já publicado");
   await ctx.db.transaction(async (tx) => {
+    await tx.query("select id from programs where id = $1 for update", [v.program_id]);
     await tx.query("update program_versions set status = 'published', published_at = now() where id = $1", [v.id]);
     await audit(tx, a, "version.publish", { versionId: v.id, programId: v.program_id, version: v.version });
   });
@@ -609,14 +666,17 @@ export const getStudentPermissions = route(async (ctx) => {
   return json(await getPerms(ctx.db, ctx.params.id));
 });
 
-const permissionsInput = z.object(Object.fromEntries(PERMISSION_KEYS.map((k) => [k, z.boolean()]))).strict();
+const permissionsInput = z.object(Object.fromEntries(PERMISSION_KEYS.map((k) => [
+  k, k === "downloadPdf" ? z.boolean().optional() : z.boolean(),
+]))).strict();
 
 export const putStudentPermissions = route(async (ctx) => {
   const a = await requireActor(ctx, "trainer");
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   await assertStudent(ctx.db, a, ctx.params.id);
-  const input = (await body(ctx, permissionsInput)) as Permissions;
+  const update = (await body(ctx, permissionsInput)) as Partial<Permissions>;
   const before = await getPerms(ctx.db, ctx.params.id);
+  const input = { ...update, downloadPdf: update.downloadPdf ?? before.downloadPdf } as Permissions;
   const changed = Object.fromEntries(PERMISSION_KEYS.filter((k) => before[k] !== input[k]).map((k) => [k, { from: before[k], to: input[k] }]));
   await ctx.db.transaction(async (tx) => {
     await tx.query(
@@ -632,7 +692,7 @@ export const putStudentPermissions = route(async (ctx) => {
 
 interface LogRow {
   id: string; student_id: string; version_id: string; started_at: string; finished_at: string | null;
-  note: string | null; exercise_order: string[] | null;
+  note: string | null; exercise_order: string[] | null; completed_exercises: string[];
 }
 interface LoggedRow {
   id: string; log_id: string; version_set_id: string | null; version_exercise_id: string | null;
@@ -640,7 +700,7 @@ interface LoggedRow {
   reps: number | null; load_kg: number | null; rir: number | null; rest_s: number | null; note: string | null;
 }
 
-const LOG_COLS = "id, student_id, version_id, started_at, finished_at, note, exercise_order";
+const LOG_COLS = "id, student_id, version_id, started_at, finished_at, note, exercise_order, completed_exercises";
 
 async function loadLogs(db: Db, versionId: string, studentId: string | null) {
   const logs = await db.query<LogRow>(
@@ -669,7 +729,7 @@ async function loadLogs(db: Db, versionId: string, studentId: string | null) {
   );
   return logs.rows.map((l) => ({
     id: l.id, studentId: l.student_id, startedAt: l.started_at, finishedAt: l.finished_at, note: l.note,
-    exerciseOrder: l.exercise_order,
+    exerciseOrder: l.exercise_order, completedExercises: l.completed_exercises,
     substitutions: subs.rows.filter((s) => s.log_id === l.id).map((s) => ({ versionExerciseId: s.version_exercise_id, exerciseId: s.exercise_id, name: s.name })),
     extraExercises: extras.rows.filter((x) => x.log_id === l.id).map((x) => ({ id: x.id, exerciseId: x.exercise_id, name: x.exercise_name, position: x.position })),
     sets: sets.rows.filter((s) => s.log_id === l.id).map((s) => ({
@@ -720,6 +780,27 @@ async function ownLog(db: Db, a: Actor, logId: string): Promise<LogRow> {
   if (!rows[0]) notFound();
   return rows[0];
 }
+
+export const putExerciseCompletion = route(async (ctx) => {
+  const a = await requireActor(ctx, "student");
+  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const input = await body(ctx, z.object({ exerciseIds: z.array(uuid).min(1).max(2), completed: z.boolean() }));
+  const ids = [...new Set(input.exerciseIds)];
+  const valid = await ctx.db.query(
+    `select id from version_exercises where version_id = $1 and id = any($3::uuid[])
+     union select id from log_extra_exercises where log_id = $2 and id = any($3::uuid[])`,
+    [log.version_id, log.id, ids]);
+  if (valid.rows.length !== ids.length) notFound();
+  const changed = await ctx.db.query(
+    `update workout_logs
+       set completed_exercises = array(
+         select distinct id from unnest(completed_exercises || case when $3 then $2::uuid[] else '{}'::uuid[] end) as t(id)
+         where $3 or not (id = any($2::uuid[]))
+       )
+     where id = $1 and finished_at is null returning id`, [log.id, ids, input.completed]);
+  if (!changed.rows.length) throw new HttpError(409, "Treino já concluído");
+  return json({ ok: true });
+});
 
 const loggedInput = z.object({
   versionSetId: uuid.optional(),          // série prescrita

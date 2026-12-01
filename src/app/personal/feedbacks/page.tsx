@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Shell from "../../../components/Shell";
+import BackLink from "../../../components/BackLink";
 import Skeleton from "../../../components/Skeleton";
 import { formatDuration, matchesQuery, type FeedbackItem } from "../../../lib/feedback";
 import { api, useMe } from "../../../lib/client";
@@ -54,7 +55,7 @@ export default function Feedbacks() {
 
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       <h1>Feedbacks</h1>
       <p className="muted">Sessões que os alunos concluíram, com o esforço e o comentário de cada uma. Resolver tira da fila; esse estado é só seu e o aluno não vê.</p>
       {error && <p className="err" role="alert">{error}</p>}{info && <p className="okmsg" role="status">{info}</p>}

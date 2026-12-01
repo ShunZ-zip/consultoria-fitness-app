@@ -2,57 +2,111 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { cloneElement, Suspense, useEffect, useId, useMemo, useState } from "react";
 import ExercisePicker, { type MyPreset } from "../../../../components/ExercisePicker";
+import Icon from "../../../../components/Icon";
+import MediaViewer from "../../../../components/MediaViewer";
 import Shell from "../../../../components/Shell";
 import { api, useMe } from "../../../../lib/client";
+import { SET_TYPE_LABEL } from "../../../../lib/format";
 import { APP_PRESETS, appPreset, cloneSets, type PresetSet } from "../../../../lib/setPresets";
 import { computeVolume, DEFAULT_INDIRECT_WEIGHT, type SetType } from "../../../../lib/volume";
 
 interface Student { id: string; name: string }
 interface Exercise { id: string; name: string; muscle: string; equipment: string; official: boolean; primaryMuscles: string[]; secondaryMuscles: string[] }
 interface SetForm {
-  setType: SetType; reps: string; repsMax: string; loadKg: string; loadPct: string;
+  key: string; setType: SetType; reps: string; repsMax: string; loadKg: string; loadPct: string;
   rir: string; rpe: string; restS: string; tempo: string; note: string;
 }
+type SetField = Exclude<keyof SetForm, "key">;
 // key e open são só da tela (identidade estável e linha recolhida); não vão para o servidor.
-interface ExForm { key: string; open: boolean; exerciseId: string; alternativeIds: string[]; sets: SetForm[] }
+interface ExForm { key: string; open: boolean; exerciseId: string; alternativeIds: string[]; sets: SetForm[]; combinationId?: string | null }
 
-const emptySet = (o: Partial<SetForm> = {}): SetForm => ({
-  setType: "work", reps: "10", repsMax: "", loadKg: "", loadPct: "", rir: "", rpe: "", restS: "60", tempo: "", note: "", ...o,
-});
 const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 const txt = (n: number | null | undefined) => (n == null ? "" : String(n));
 let seq = 0; const nk = () => `k${++seq}`;
-const fromPreset = (s: PresetSet): SetForm => ({ setType: s.setType, reps: txt(s.reps), repsMax: txt(s.repsMax), loadKg: txt(s.loadKg), loadPct: txt(s.loadPct), rir: txt(s.rir), rpe: txt(s.rpe), restS: txt(s.restS), tempo: s.tempo ?? "", note: s.note ?? "" });
+const emptySet = (o: Partial<SetForm> = {}): SetForm => ({
+  setType: "work", reps: "10", repsMax: "", loadKg: "", loadPct: "", rir: "", rpe: "", restS: "60", tempo: "", note: "", ...o, key: nk(),
+});
+const fromPreset = (s: PresetSet): SetForm => ({ key: nk(), setType: s.setType, reps: txt(s.reps), repsMax: txt(s.repsMax), loadKg: txt(s.loadKg), loadPct: txt(s.loadPct), rir: txt(s.rir), rpe: txt(s.rpe), restS: txt(s.restS), tempo: s.tempo ?? "", note: s.note ?? "" });
 const toPreset = (s: SetForm): PresetSet => ({ setType: s.setType, reps: num(s.reps), repsMax: num(s.repsMax), loadKg: num(s.loadKg), loadPct: num(s.loadPct), rir: num(s.rir), rpe: num(s.rpe), restS: num(s.restS), tempo: s.tempo.trim() || null, note: s.note.trim() || null });
 
 /** Converte o que a API devolve (treino ou modelo) para o formulário. */
 function fromApi(exercises: any[]): ExForm[] {
   return exercises.map((e) => ({
-    key: nk(), open: exercises.length <= 3, exerciseId: e.exerciseId, alternativeIds: e.alternativeIds ?? [],
-    sets: e.sets.map((s: any) => ({
-      setType: s.setType ?? "work", reps: txt(s.reps), repsMax: txt(s.repsMax), loadKg: txt(s.loadKg), loadPct: txt(s.loadPct),
-      rir: txt(s.rir), rpe: txt(s.rpe), restS: txt(s.restS), tempo: s.tempo ?? "", note: s.note ?? "",
-    })),
+    key: nk(), open: exercises.length <= 3, exerciseId: e.exerciseId, alternativeIds: e.alternativeIds ?? [], combinationId: e.combinationId,
+    sets: e.sets.map((s: PresetSet) => fromPreset({ ...s, setType: s.setType ?? "work" })),
   }));
 }
 const toPayload = (items: ExForm[]) => items.map((e) => ({
-  exerciseId: e.exerciseId, alternativeIds: e.alternativeIds,
+  exerciseId: e.exerciseId, alternativeIds: e.alternativeIds, combinationId: e.combinationId ?? null,
   sets: e.sets.map((s) => ({
     setType: s.setType, reps: num(s.reps), repsMax: num(s.repsMax), loadKg: num(s.loadKg), loadPct: num(s.loadPct),
     rir: num(s.rir), rpe: num(s.rpe), restS: num(s.restS), tempo: s.tempo.trim() || null, note: s.note.trim() || null,
   })),
 }));
 
-function Field({ label, children }: { label: string; children: React.ReactElement<{ id?: string }> }) {
+function Field({ label, children, className = "" }: { label: string; children: React.ReactElement<{ id?: string }>; className?: string }) {
   const id = useId();
-  return <div><label htmlFor={id} style={{ margin: "0 0 3px", fontSize: 11 }}>{label}</label>{cloneElement(children, { id })}</div>;
+  return <div className={`editor-set-field ${className}`}><label htmlFor={id}>{label}</label>{cloneElement(children, { id })}</div>;
+}
+
+function SetEditor({ set, number, onChange, onDuplicate, onRemove }: {
+  set: SetForm; number: number;
+  onChange: (field: SetField, value: string) => void;
+  onDuplicate: () => void; onRemove: () => void;
+}) {
+  const labelId = useId();
+  const details = [
+    SET_TYPE_LABEL[set.setType],
+    set.loadPct && `${set.loadPct}% de 1RM`,
+    set.rir && `RIR ${set.rir}`,
+    set.rpe && `RPE ${set.rpe}`,
+    set.tempo && `Cadência ${set.tempo}`,
+    set.note,
+  ].filter(Boolean).join(" · ");
+
+  return (
+    <div className="editor-set" role="group" aria-labelledby={labelId}>
+      <div className="editor-set-row">
+        <b id={labelId} className="editor-set-number">Série {number}</b>
+        <div className="editor-set-reps">
+          <Field label="Reps"><input inputMode="numeric" value={set.reps} onChange={(e) => onChange("reps", e.target.value)} /></Field>
+          <Field label="Até"><input inputMode="numeric" aria-label="Até (faixa de repetições)" value={set.repsMax} onChange={(e) => onChange("repsMax", e.target.value)} /></Field>
+        </div>
+        <Field label="Carga (kg)"><input inputMode="decimal" value={set.loadKg} onChange={(e) => onChange("loadKg", e.target.value)} /></Field>
+        <Field label="Descanso (s)"><input inputMode="numeric" value={set.restS} onChange={(e) => onChange("restS", e.target.value)} /></Field>
+        <div className="editor-set-actions">
+          <button type="button" className="btn ghost small" onClick={onDuplicate}>Duplicar</button>
+          <button type="button" className="btn ghost small icon-only" aria-label="Remover série" onClick={onRemove}><Icon name="trash" /></button>
+        </div>
+      </div>
+      <details className="editor-set-details">
+        <summary><span>Detalhes</span><span className="muted editor-set-summary">{details}</span></summary>
+        <div className="editor-set-detail-fields">
+          <Field label="Tipo">
+            <select value={set.setType} onChange={(e) => onChange("setType", e.target.value)}>
+              <option value="work">Trabalho</option><option value="warmup">Aquecimento</option><option value="prep">Preparação</option>
+            </select>
+          </Field>
+          <Field label="% de 1RM"><input inputMode="decimal" value={set.loadPct} onChange={(e) => onChange("loadPct", e.target.value)} /></Field>
+          <Field label="RIR"><input inputMode="numeric" value={set.rir} onChange={(e) => onChange("rir", e.target.value)} /></Field>
+          <Field label="RPE"><input inputMode="decimal" value={set.rpe} onChange={(e) => onChange("rpe", e.target.value)} /></Field>
+          <Field label="Cadência"><input placeholder="3-1-1-0" value={set.tempo} onChange={(e) => onChange("tempo", e.target.value)} /></Field>
+          <Field label="Orientação (opcional)" className="editor-set-note">
+            <textarea rows={2} maxLength={300} value={set.note} onChange={(e) => onChange("note", e.target.value)} />
+          </Field>
+        </div>
+      </details>
+    </div>
+  );
 }
 
 function Builder() {
   const { me, logout } = useMe("trainer");
   const router = useRouter();
   const params = useSearchParams();
-  const editId = params.get("editar");       // editar rascunho existente
+  const editId = params.get("editar");
+  const selectedExercise = params.get("exercicio");
+  const openPicker = params.get("adicionar") === "1";
   const copyId = params.get("copiar");       // começar a partir de outro treino
   const tplId = params.get("modelo");        // começar a partir de um modelo
   const routineParam = params.get("rotina"); // rotina escolhida ao vir do perfil do aluno
@@ -63,6 +117,9 @@ function Builder() {
   const [weight, setWeight] = useState(DEFAULT_INDIRECT_WEIGHT);
   const [studentId, setStudentId] = useState(params.get("aluno") ?? "");
   const [name, setName] = useState("Treino A");
+  const [editPublished, setEditPublished] = useState(false);
+  const [draggedExercise, setDraggedExercise] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
   const [freq, setFreq] = useState("");
   const [items, setItems] = useState<ExForm[] | null>(null);
   const [tplName, setTplName] = useState("");
@@ -92,17 +149,23 @@ function Builder() {
       if (editId || copyId) {
         const v = await api(`/versions/${editId ?? copyId}`);
         if (!v.ok) { setError("Treino não encontrado."); setItems(blank); return; }
-        if (editId && v.data.status !== "draft") { setError("Só rascunhos podem ser editados. Use “Nova versão”."); setItems(blank); return; }
+        if (editId) setEditPublished(v.data.status === "published");
         setName(editId ? v.data.name : `${v.data.name} (cópia)`);
         setFreq(v.data.weeklyFrequency ? String(v.data.weeklyFrequency) : "");
         if (editId) setStudentId(v.data.studentId);
-        setItems(fromApi(v.data.exercises));
+        setItems(fromApi(v.data.exercises).map((item, index) =>
+          selectedExercise === null ? item : { ...item, open: index === Number(selectedExercise) }));
+        if (editId && openPicker) setPicker(true);
       } else if (tplId) {
         const m = await api(`/templates/${tplId}`);
         if (m.ok) { setName(m.data.name); setItems(fromApi(m.data.exercises)); } else { setError("Modelo não encontrado."); setItems(blank); }
       } else setItems(blank);
     })();
-  }, [me, editId, copyId, tplId]);
+  }, [me, editId, copyId, tplId, selectedExercise, openPicker]);
+
+  useEffect(() => {
+    if (selectedExercise !== null && items) document.getElementById(`workout-exercise-${selectedExercise}`)?.scrollIntoView({ block: "center" });
+  }, [selectedExercise, items === null]);
 
   useEffect(() => {
     if (!me || !studentId || editId) { setRoutineOpts([]); return; }
@@ -131,8 +194,21 @@ function Builder() {
       sets: e.sets.map((s) => ({ setType: s.setType })),
     })), weight), [list, byId, weight]);
 
-  const setList = (fn: (x: ExForm[]) => ExForm[]) => setItems((cur) => fn(cur ?? []));
-  const patchSet = (i: number, j: number, k: keyof SetForm, v: string) =>
+  const setList = (fn: (x: ExForm[]) => ExForm[]) => setItems((cur) => {
+    const next = fn(cur ?? []);
+    return next.map((item) => item.combinationId && !next.some((x) => x.key !== item.key && x.combinationId === item.combinationId)
+      ? { ...item, combinationId: null } : item);
+  });
+  const selectedExercises = list.filter((item) => selected.includes(item.key) && !item.combinationId);
+  function combine() {
+    const [first, second] = selectedExercises;
+    if (!first || !second || first.exerciseId === second.exerciseId) return;
+    const combinationId = crypto.randomUUID();
+    setList((items) => items.flatMap((item) => item.key === first.key
+      ? [{ ...first, combinationId }, { ...second, combinationId }] : item.key === second.key ? [] : [item]));
+    setSelected([]);
+  }
+  const patchSet = (i: number, j: number, k: SetField, v: string) =>
     setList((xs) => xs.map((e, x) => (x !== i ? e : { ...e, sets: e.sets.map((s, y) => (y !== j ? s : { ...s, [k]: v })) })));
   const move = (i: number, d: -1 | 1) => setList((xs) => {
     const k = i + d; if (k < 0 || k >= xs.length) return xs;
@@ -179,9 +255,9 @@ function Builder() {
     if (!studentId) return setError("Escolha o aluno.");
     setBusy(true);
     if (editId) {
-      const r = await api(`/versions/${editId}`, "PUT", { name, weeklyFrequency: freq ? Number(freq) : null, exercises: toPayload(list) });
+      const r = await api(`/versions/${editId}`, editPublished ? "PATCH" : "PUT", { name, weeklyFrequency: freq ? Number(freq) : null, exercises: toPayload(list) });
       if (!r.ok) return fail(r);
-      if (publish) { const p = await api(`/versions/${editId}/publish`, "POST"); if (!p.ok) return fail(p); }
+      if (publish && !editPublished) { const p = await api(`/versions/${editId}/publish`, "POST"); if (!p.ok) return fail(p); }
       return router.replace(`/personal/treinos/${editId}`);
     }
     const r = await api("/versions", "POST", { studentId, name, publish, weeklyFrequency: freq ? Number(freq) : null, routineId: routineId || null, exercises: toPayload(list) });
@@ -215,7 +291,7 @@ function Builder() {
     if (m.ok) { setItems(fromApi(m.data.exercises)); setInfo(`Modelo “${m.data.name}” carregado. Ajuste e salve.`); }
   }
 
-  const title = editId ? "Editar rascunho" : "Novo treino";
+  const title = editId ? (editPublished ? "Editar treino publicado" : "Editar rascunho") : "Novo treino";
   return (
     <Shell me={me} logout={logout}>
       <h1>{title}</h1>
@@ -279,6 +355,8 @@ function Builder() {
         <button type="button" className="btn small" onClick={() => setPicker(true)}>+ Adicionar exercício</button>
         {list.length > 1 && (
           <span className="row">
+            <button type="button" className="btn ghost small" disabled={selectedExercises.length !== 2 || selectedExercises[0].exerciseId === selectedExercises[1].exerciseId}
+              onClick={combine}>Combinar selecionados</button>
             <button type="button" className="btn ghost small" onClick={() => setAllOpen(true)}>Expandir todos</button>
             <button type="button" className="btn ghost small" onClick={() => setAllOpen(false)}>Recolher todos</button>
           </span>
@@ -287,18 +365,43 @@ function Builder() {
       {list.length === 0 && <p className="muted">Nenhum exercício ainda. Toque em “Adicionar exercício” para abrir a biblioteca.</p>}
 
       {list.map((it, i) => (
-        <div className="card" key={it.key}>
-          <div className="row between">
+        <div className="card" key={it.key} id={`workout-exercise-${i}`}>
+          <div className="row between"
+            onDragOver={(event) => { if (draggedExercise) event.preventDefault(); }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setList((items) => {
+                const from = items.findIndex((x) => x.key === draggedExercise);
+                const to = items.findIndex((x) => x.key === it.key);
+                if (from < 0 || to < 0 || from === to) return items;
+                const next = [...items];
+                const [item] = next.splice(from, 1);
+                next.splice(to, 0, item);
+                return next;
+              });
+              setDraggedExercise(null);
+            }}>
             <button type="button" className="ex-toggle" aria-expanded={it.open} onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, open: !x.open } : x)))}>
               <span className="ex-chev" aria-hidden="true">{it.open ? "▾" : "▸"}</span>
               <span><b>{i + 1}. {byId.get(it.exerciseId)?.name ?? "Exercício"}</b>
                 <span className="muted"> · {it.sets.length} {it.sets.length === 1 ? "série" : "séries"}{byId.get(it.exerciseId) ? ` · ${byId.get(it.exerciseId)!.muscle}` : ""}</span></span>
             </button>
             <span className="row">
+              {it.combinationId ? <button type="button" className="btn ghost small" onClick={() =>
+                setList((items) => items.map((item) => item.combinationId === it.combinationId ? { ...item, combinationId: null } : item))}>Descombinar</button>
+                : list.length > 1 && <label className="exercise-select"><input type="checkbox" checked={selectedExercises.some((item) => item.key === it.key)}
+                  aria-label={`Selecionar ${byId.get(it.exerciseId)?.name ?? "exercício"} para combinação`}
+                  disabled={selectedExercises.length === 2 && !selectedExercises.some((item) => item.key === it.key)}
+                  onChange={(event) => setSelected(event.target.checked ? [...selectedExercises.map((item) => item.key), it.key] : selected.filter((key) => key !== it.key))} />Combinar</label>}
+              <span draggable className="sort-grip" title="Arrastar exercício" aria-hidden="true"
+                onDragStart={(event) => { event.dataTransfer.setData("text/plain", it.key); setDraggedExercise(it.key); }}
+                onDragEnd={() => setDraggedExercise(null)}>⠿</span>
               <button className="btn ghost small" aria-label="Subir exercício" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button className="btn ghost small" aria-label="Descer exercício" disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</button>
-              <button className="btn ghost small" onClick={() => setList((xs) => [...xs.slice(0, i + 1), { ...it, key: nk(), sets: it.sets.map((s) => ({ ...s })) }, ...xs.slice(i + 1)])}>Duplicar</button>
-              <button className="btn ghost small" onClick={() => setList((xs) => xs.filter((_, y) => y !== i))}>Remover</button>
+              <button className="btn ghost small" onClick={() => setList((xs) => [...xs.slice(0, i + 1), { ...it, key: nk(), combinationId: null, sets: it.sets.map(emptySet) }, ...xs.slice(i + 1)])}>Duplicar</button>
+              <button type="button" className="btn ghost small" onClick={() => setList((xs) => xs.filter((_, y) => y !== i))}>
+                <Icon name="trash" />Remover
+              </button>
             </span>
           </div>
           {it.open && (<>
@@ -314,8 +417,10 @@ function Builder() {
               {it.alternativeIds.map((aid) => (
                 <span className="tag" key={aid} style={{ textTransform: "none" }}>
                   {byId.get(aid)?.name ?? "?"}{" "}
-                  <button aria-label="Remover alternativa" style={{ background: "none", border: 0, color: "inherit", cursor: "pointer" }}
-                    onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, alternativeIds: x.alternativeIds.filter((z) => z !== aid) } : x)))}>×</button>
+                  <button type="button" aria-label="Remover alternativa" style={{ background: "none", border: 0, cursor: "pointer" }}
+                    onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, alternativeIds: x.alternativeIds.filter((z) => z !== aid) } : x)))}>
+                    <Icon name="trash" />
+                  </button>
                 </span>
               ))}
               {it.alternativeIds.length < 8 && (
@@ -327,35 +432,14 @@ function Builder() {
               )}
             </div>
           </div>
-          {it.sets.map((s, j) => (
-            <div key={j} style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-              <div className="row between" style={{ marginBottom: 6 }}>
-                <b>Série {j + 1}</b>
-                <span className="row">
-                  <button className="btn ghost small" onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, sets: [...x.sets, { ...s }] } : x)))}>Duplicar</button>
-                  <button className="btn ghost small" aria-label="Remover série" onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, sets: x.sets.filter((_, z) => z !== j) } : x)))}>×</button>
-                </span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))", gap: 8 }}>
-                <Field label="Tipo">
-                  <select value={s.setType} onChange={(e) => patchSet(i, j, "setType", e.target.value)}>
-                    <option value="work">Trabalho</option><option value="warmup">Aquecimento</option><option value="prep">Preparação</option>
-                  </select>
-                </Field>
-                <Field label="Reps"><input inputMode="numeric" value={s.reps} onChange={(e) => patchSet(i, j, "reps", e.target.value)} /></Field>
-                <Field label="Até (faixa)"><input inputMode="numeric" value={s.repsMax} onChange={(e) => patchSet(i, j, "repsMax", e.target.value)} /></Field>
-                <Field label="Carga (kg)"><input inputMode="decimal" value={s.loadKg} onChange={(e) => patchSet(i, j, "loadKg", e.target.value)} /></Field>
-                <Field label="% de 1RM"><input inputMode="decimal" value={s.loadPct} onChange={(e) => patchSet(i, j, "loadPct", e.target.value)} /></Field>
-                <Field label="RIR"><input inputMode="numeric" value={s.rir} onChange={(e) => patchSet(i, j, "rir", e.target.value)} /></Field>
-                <Field label="RPE"><input inputMode="decimal" value={s.rpe} onChange={(e) => patchSet(i, j, "rpe", e.target.value)} /></Field>
-                <Field label="Descanso (s)"><input inputMode="numeric" value={s.restS} onChange={(e) => patchSet(i, j, "restS", e.target.value)} /></Field>
-                <Field label="Cadência"><input placeholder="3-1-1-0" value={s.tempo} onChange={(e) => patchSet(i, j, "tempo", e.target.value)} /></Field>
-              </div>
-              <div style={{ marginTop: 8 }}>
-                <Field label="Orientação (opcional)"><input value={s.note} onChange={(e) => patchSet(i, j, "note", e.target.value)} /></Field>
-              </div>
-            </div>
-          ))}
+          {it.exerciseId && <MediaViewer key={it.exerciseId} exerciseId={it.exerciseId} />}
+          <div className="editor-sets">
+            {it.sets.map((s, j) => (
+              <SetEditor key={s.key} set={s} number={j + 1} onChange={(field, value) => patchSet(i, j, field, value)}
+                onDuplicate={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, sets: [...x.sets, emptySet(s)] } : x)))}
+                onRemove={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, sets: x.sets.filter((set) => set.key !== s.key) } : x)))} />
+            ))}
+          </div>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn ghost small" onClick={() => setList((xs) => xs.map((x, y) => (y === i ? { ...x, sets: [...x.sets, emptySet(x.sets.at(-1) ?? {})] } : x)))}>+ Série</button>
             <select style={{ maxWidth: 220 }} aria-label={`Aplicar preset de séries em ${byId.get(it.exerciseId)?.name ?? "exercício"}`} value="" onChange={(e) => applyPreset(i, e.target.value)}>
@@ -395,14 +479,14 @@ function Builder() {
       {error && <p className="err">{error}</p>}
       {info && <p className="okmsg">{info}</p>}
       <div className="row" style={{ marginTop: 20 }}>
-        <button className="btn" disabled={busy || invalid} onClick={() => save(true)}>{editId ? "Salvar e publicar" : "Publicar para o aluno"}</button>
-        <button className="btn ghost" disabled={busy || invalid} onClick={() => save(false)}>Salvar rascunho</button>
+        <button className="btn" disabled={busy || invalid} onClick={() => save(true)}>{editPublished ? "Salvar alterações" : editId ? "Salvar e publicar" : "Publicar para o aluno"}</button>
+        {!editPublished && <button className="btn ghost" disabled={busy || invalid} onClick={() => save(false)}>Salvar rascunho</button>}
       </div>
       <div className="row" style={{ marginTop: 14 }}>
         <input style={{ maxWidth: 260 }} placeholder="Nome do modelo" aria-label="Nome do modelo" value={tplName} onChange={(e) => setTplName(e.target.value)} />
         <button className="btn ghost small" disabled={invalid} onClick={saveTemplate}>Salvar como modelo</button>
       </div>
-      <p className="muted">Depois de publicado, o treino não pode mais ser editado: mudanças geram uma nova versão e a anterior fica preservada.</p>
+      {editPublished && <p className="muted">As alterações serão aplicadas nesta mesma versão enquanto ela estiver sem registros de execução.</p>}
       {picker && (
         <ExercisePicker catalog={catalog} favorites={favorites} myPresets={myPresets} added={list}
           onToggleFavorite={toggleFavorite} onAdd={addExercise} onRemoveAt={(i) => setList((xs) => xs.filter((_, y) => y !== i))}

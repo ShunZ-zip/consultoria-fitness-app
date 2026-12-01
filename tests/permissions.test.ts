@@ -46,11 +46,11 @@ beforeAll(async () => {
 });
 
 describe("configuração das permissões (personal)", () => {
-  it("padrão do protótipo: 5 de 9 habilitadas", async () => {
+  it("mantém as cinco permissões padrão e deixa o PDF desligado", async () => {
     const s = await inviteStudent(alfa, "padrao");
     const p = (await call(h.getStudentPermissions, { cookie: alfa, params: { id: s.id } })).body;
     expect(p).toEqual(DEFAULT_PERMISSIONS);
-    expect(PERMISSION_KEYS).toHaveLength(9);
+    expect(PERMISSION_KEYS).toHaveLength(10);
     expect(Object.values(p).filter(Boolean)).toHaveLength(5);
     expect((await call(h.getMyPermissions, { cookie: s.cookie })).body).toEqual(DEFAULT_PERMISSIONS);
   });

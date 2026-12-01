@@ -1,6 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import BackLink from "../../../components/BackLink";
+import Icon from "../../../components/Icon";
 import Shell from "../../../components/Shell";
 import type { BuiltinTemplate, Field, FieldType } from "../../../lib/assessment";
 import { api, useMe } from "../../../lib/client";
@@ -41,7 +42,7 @@ export default function ModelosAvaliacao() {
 
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       <h1>Modelos de avaliação</h1>
       <p className="muted">Anamnese, medidas, testes e questionários próprios. As respostas são dados de saúde: ficam restritas ao aluno e a você, e a sua leitura é registrada na auditoria. Fotos corporais ainda não estão disponíveis.</p>
       {error && <p className="err">{error}</p>}{info && <p className="okmsg">{info}</p>}
@@ -70,7 +71,9 @@ export default function ModelosAvaliacao() {
             </select>
             {r.type === "number" && <input style={{ width: 90 }} placeholder="Unidade" aria-label="Unidade" value={r.unit} onChange={(e) => setRows(rows.map((x, y) => (y === i ? { ...x, unit: e.target.value } : x)))} />}
             {r.type === "choice" && <input style={{ flex: 2, minWidth: 160 }} placeholder="Opções (vírgula)" aria-label="Opções (vírgula)" value={r.options} onChange={(e) => setRows(rows.map((x, y) => (y === i ? { ...x, options: e.target.value } : x)))} />}
-            <button className="btn ghost small" aria-label="Remover campo" onClick={() => setRows(rows.filter((_, y) => y !== i))}>×</button>
+            <button type="button" className="btn ghost small icon-only" aria-label="Remover campo" onClick={() => setRows(rows.filter((_, y) => y !== i))}>
+              <Icon name="trash" />
+            </button>
           </div>
         ))}
         <div className="row" style={{ marginTop: 12 }}>

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import BackLink from "../../../components/BackLink";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { MediaItems } from "../../../components/MediaViewer";
 import Skeleton from "../../../components/Skeleton";
@@ -105,7 +105,7 @@ export default function Biblioteca() {
 
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       <h1>Biblioteca</h1>
       <p className="muted">Catálogo oficial (compartilhado) e os seus exercícios (privados, só da sua consultoria). Defina se o aluno vê a animação oficial, o seu vídeo ou os dois.</p>
 

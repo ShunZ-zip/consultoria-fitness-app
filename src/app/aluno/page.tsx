@@ -4,16 +4,17 @@ import { useEffect, useState } from "react";
 import EngagementPanel from "../../components/EngagementPanel";
 import Shell from "../../components/Shell";
 import { api, useMe } from "../../lib/client";
-import { periodText, subtitle } from "../../lib/routine";
+import { periodText, subtitle, workoutLabel, type WorkoutLabel } from "../../lib/routine";
 
 interface Version { id: string; name: string; publishedAt: string; logCount: number; version: number; isCurrent: boolean; routineId: string | null }
-interface Routine { id: string; name: string; goal: string | null; level: string | null; notes: string | null; startsOn: string | null; endsOn: string | null }
+interface Routine { id: string; name: string; goal: string | null; level: string | null; notes: string | null; startsOn: string | null; endsOn: string | null; workoutLabel?: WorkoutLabel }
 
-function WorkoutCard({ v }: { v: Version }) {
+function WorkoutCard({ v, label }: { v: Version; label?: string | null }) {
   return (
     <Link href={`/aluno/treino/${v.id}`} style={{ textDecoration: "none", color: "inherit" }}>
       <div className="card row between">
         <div>
+          {label && <div className="muted">{label}</div>}
           <b>{v.name}</b>
           <div className="muted">Publicado em {new Date(v.publishedAt).toLocaleDateString("pt-BR")}</div>
         </div>
@@ -51,7 +52,7 @@ export default function Aluno() {
             <h2 id={`rt-${r.id}`} style={{ marginBottom: 2 }}>{r.name}</h2>
             <div className="muted">{[subtitle(r.goal, r.level), periodText(r.startsOn, r.endsOn)].filter((x) => x && x !== "Sem período").join(" · ")}</div>
             {r.notes && <details className="card rt-notes"><summary>Orientações gerais</summary><p>{r.notes}</p></details>}
-            {ws.length === 0 ? <p className="muted">Nenhum treino publicado nesta rotina ainda.</p> : ws.map((v) => <WorkoutCard key={v.id} v={v} />)}
+            {ws.length === 0 ? <p className="muted">Nenhum treino publicado nesta rotina ainda.</p> : ws.map((v, i) => <WorkoutCard key={v.id} v={v} label={workoutLabel(r.workoutLabel, i)} />)}
           </section>
         );
       })}

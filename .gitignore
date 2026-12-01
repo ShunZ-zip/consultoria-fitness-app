@@ -9,3 +9,6 @@ next-env.d.ts
 .env.*
 *.log
 .vitest
+dist/
+.wrangler/
+.dev.vars*

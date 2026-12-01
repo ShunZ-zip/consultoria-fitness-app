@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import BackLink from "../../../../components/BackLink";
+import Icon from "../../../../components/Icon";
 import Shell from "../../../../components/Shell";
 import { api, diffClass, fmtDiff, useMe } from "../../../../lib/client";
-import { effortText, loadText, prescribedText, repsText, SET_TYPE_LABEL, type PrescribedSetView } from "../../../../lib/format";
+import { prescribedText, SET_TYPE_LABEL, type PrescribedSetView } from "../../../../lib/format";
 import type { MuscleVolume } from "../../../../lib/volume";
 
 interface Row {
@@ -45,6 +47,7 @@ export default function Treino() {
   const [tplName, setTplName] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     const [c, v, vs, st] = await Promise.all([api(`/versions/${id}/comparison`), api(`/versions/${id}/volume`), api("/versions"), api("/students")]);
@@ -65,9 +68,10 @@ export default function Treino() {
 
   const v = data?.version;
   const published = v?.status === "published";
+  const editable = !!v && (!published || (v.isCurrent && data?.logs.length === 0));
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       {error && <p className="err">{error}</p>}
       {info && <p className="okmsg">{info}</p>}
       {v && data && (
@@ -95,9 +99,17 @@ export default function Treino() {
                 </>
               )}
               {published && v.isCurrent && (
-                <button className="btn small" onClick={() => act(() => api(`/versions/${id}/new-version`, "POST"), (d) => router.push(`/personal/treinos/novo?editar=${d.id}`))}>Nova versão</button>
+                <>
+                  {data.logs.length === 0 && <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}`}>Editar treino</Link>}
+                  <button className="btn ghost small" onClick={() => act(() => api(`/versions/${id}/new-version`, "POST"), (d) => router.push(`/personal/treinos/novo?editar=${d.id}`))}>Nova versão</button>
+                </>
               )}
               <Link className="btn ghost small" href={`/personal/treinos/novo?copiar=${v.id}&aluno=${v.studentId}`}>Duplicar e editar</Link>
+              {data.logs.length === 0 && <button type="button" className="btn ghost small" onClick={() => {
+                if (window.confirm(`Excluir definitivamente a versão v${v.version} de “${v.name}”?`)) {
+                  act(() => api(`/versions/${id}`, "DELETE"), () => router.replace(`/personal/alunos/${v.studentId}`));
+                }
+              }}><Icon name="trash" />Excluir v{v.version}</button>}
             </div>
             <div className="row" style={{ marginTop: 12 }}>
               <select style={{ maxWidth: 220 }} aria-label="Duplicar para o aluno" value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -109,29 +121,43 @@ export default function Treino() {
               <input style={{ maxWidth: 260 }} placeholder="Nome do modelo" aria-label="Nome do modelo" value={tplName} onChange={(e) => setTplName(e.target.value)} />
               <button className="btn ghost small" disabled={!tplName.trim()} onClick={() => act(() => api("/templates", "POST", { name: tplName, versionId: id }), () => { setInfo(`Modelo “${tplName}” salvo.`); setTplName(""); })}>Salvar como modelo</button>
             </div>
-            {published && <p className="muted" style={{ marginBottom: 0 }}>Treino publicado é imutável. “Nova versão” cria um rascunho a partir deste; ao publicar, o aluno passa a ver a nova, e esta fica preservada com os registros.</p>}
+            {published && data.logs.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>Este treino tem registros de execução. Use “Nova versão” para ajustar a prescrição e manter o histórico.</p>}
           </div>
 
-          <h2>Prescrição</h2>
-          <div className="card">
-            <table>
-              <thead><tr><th>Exercício</th><th className="num">Série</th><th>Tipo</th><th className="num">Reps</th><th className="num">Carga</th><th className="num">Esforço</th><th className="num">Desc.</th><th>Cadência / obs.</th></tr></thead>
-              <tbody>
-                {v.exercises.flatMap((e) => e.sets.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.position === 1 ? e.name : ""}</td>
-                    <td className="num">{s.position}</td>
-                    <td>{SET_TYPE_LABEL[s.setType ?? "work"]}</td>
-                    <td className="num">{repsText(s)}</td>
-                    <td className="num">{loadText(s)}</td>
-                    <td className="num">{effortText(s) || "—"}</td>
-                    <td className="num">{s.restS != null ? `${s.restS} s` : "—"}</td>
-                    <td className="muted">{[s.tempo, s.note].filter(Boolean).join(" · ") || "—"}</td>
-                  </tr>
-                )))}
-              </tbody>
-            </table>
-          </div>
+          <section aria-labelledby="prescription-heading">
+            <div className="row between prescription-heading">
+              <h2 id="prescription-heading">Prescrição</h2>
+              <div className="row">
+                {v.exercises.length > 0 && <button type="button" className="btn ghost small" onClick={() =>
+                  setExpanded(expanded.size === v.exercises.length ? new Set() : new Set(v.exercises.map((e) => e.id)))}>
+                  {expanded.size === v.exercises.length ? "Recolher todos" : "Expandir todos"}
+                </button>}
+                {editable && <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}&adicionar=1`}>Adicionar exercício</Link>}
+              </div>
+            </div>
+            {v.exercises.map((e, i) => <article key={e.id} className="card prescription-exercise">
+              <div className="row between">
+                <button type="button" className="ex-toggle" aria-expanded={expanded.has(e.id)} aria-controls={`presc-${e.id}`}
+                  onClick={() => setExpanded((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
+                    return next;
+                  })}>
+                  <span aria-hidden="true">{expanded.has(e.id) ? "▾" : "▸"}</span>
+                  <span><b>{e.name}</b> <span className="muted">· {e.sets.length} série(s)</span></span>
+                </button>
+                {editable && <Link className="btn ghost small" href={`/personal/treinos/novo?editar=${v.id}&exercicio=${i}`} aria-label={`Editar ${e.name}`}>Editar</Link>}
+              </div>
+              {expanded.has(e.id) && <ul id={`presc-${e.id}`} className="prescription-sets">
+                {e.sets.map((s) => <li key={s.id}>
+                  <b>Série {s.position} · {SET_TYPE_LABEL[s.setType ?? "work"]}</b>
+                  <span>{prescribedText(s)}{s.restS != null ? ` · Descanso ${s.restS}s` : ""}</span>
+                  {s.tempo && <span>Cadência {s.tempo}</span>}
+                  {s.note && <span className="muted">{s.note}</span>}
+                </li>)}
+              </ul>}
+            </article>)}
+          </section>
 
           {volume && (
             <>

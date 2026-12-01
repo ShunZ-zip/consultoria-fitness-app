@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Shell from "../../../components/Shell";
+import BackLink from "../../../components/BackLink";
 import { api, useMe } from "../../../lib/client";
 
 interface Conv { studentId: string; name: string; lastBody: string | null; lastAt: string | null; unread: number }
@@ -12,7 +13,7 @@ export default function Conversas() {
   useEffect(() => { if (!me) return; const load = () => api("/chat").then((r) => r.ok && setList(r.data)); load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [me]);
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       <h1>Mensagens</h1>
       {list.length === 0 && <p className="muted">Nenhum aluno ainda.</p>}
       {list.map((c) => (

@@ -11,6 +11,27 @@ export type RoutineStatus = "active" | "archived" | "deleted";
 export type Visibility = "always" | "from_start";
 export const VISIBILITY_LABEL: Record<Visibility, string> = { always: "Sempre", from_start: "Só a partir da data de início" };
 
+export const WORKOUT_LABELS = ["none", "weekday", "number", "alphabet"] as const;
+export type WorkoutLabel = (typeof WORKOUT_LABELS)[number];
+export const WORKOUT_LABEL_NAMES: Record<WorkoutLabel, string> = {
+  none: "Apenas o nome", weekday: "Dia da semana", number: "Numérico", alphabet: "Alfabético",
+};
+const WEEKDAYS = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"];
+
+export function workoutLabel(mode: WorkoutLabel | undefined, index: number) {
+  if (mode === "weekday") {
+    const day = WEEKDAYS[index % WEEKDAYS.length];
+    return index < 7 ? day : `${day} · semana ${Math.floor(index / 7) + 1}`;
+  }
+  if (mode === "number") return `Treino ${index + 1}`;
+  if (mode !== "alphabet") return null;
+  let letters = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + (n - 1) % 26) + letters;
+  }
+  return `Treino ${letters}`;
+}
+
 export interface RoutineRule { status: RoutineStatus; startsOn: string | null; endsOn: string | null; visibility: Visibility; autoArchive: boolean }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

@@ -1,6 +1,6 @@
 /*
  * Identidade visual: Cauã Henry | Musculação (brandbook v1.1).
- * Somente 4 cores; tons de apoio são transparências delas.
+ * Quatro cores de marca; o vermelho sinaliza ações de exclusão.
  *   Azul-marinho #0E1B2B (fundo) · Azul vivo #1A73E9 (títulos grandes)
  *   Cinza claro #E6EAED (texto)   · Verde #2AC38B (acento com função)
  * Fonte A "Velocidade": títulos em Heros Condensed Bold Italic (caixa-alta), texto em Inter.
@@ -14,6 +14,8 @@
 :root {
   /* TEMA CLARO (padrão): fundo cinza claro, texto azul-marinho (como as peças do Instagram). Variáveis legadas: --n = fundo, --g = texto. */
   --ink: #0E1B2B; --paper: #E6EAED; --b: #1A73E9; --v: #2AC38B;
+  --delete-icon: #b42333;
+  --delete-icon-on-dark: #ff7b84;
   --n: var(--paper); --g: var(--ink);
   --bg: var(--paper);
   --fg-rgb: 14, 27, 43;
@@ -31,6 +33,7 @@
 /* TEMA ESCURO (opcional): o visual anterior (fundo azul-marinho, texto cinza claro). */
 html[data-theme="dark"] {
   --n: var(--ink); --g: var(--paper); --bg: var(--ink);
+  --delete-icon: var(--delete-icon-on-dark);
   --fg-rgb: 230, 234, 237;
   --panel: rgba(230, 234, 237, .06);
   --panel2: rgba(230, 234, 237, .09);
@@ -110,6 +113,29 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .link { word-break: break-all; background: var(--panel2); border: 1px dashed var(--v); padding: 10px; border-radius: 4px; font-size: 13px; }
 .narrow { max-width: 440px; margin: 6vh auto; }
 .logset { display: grid; grid-template-columns: minmax(140px, 1.6fr) 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 10px; }
+.sort-grip { cursor: grab; font-size: 1.25rem; padding: 0.375rem; user-select: none; }
+.sort-grip:active { cursor: grabbing; }
+.rt-detail { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.25rem; }
+.rt-workouts, .prescription-sets { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.rt-workouts > li, .prescription-sets > li { border-top: 1px solid var(--line); padding: 0.75rem 0.25rem; }
+.prescription-sets > li { display: grid; gap: 0.25rem; }
+.prescription-heading { margin-top: 1.25rem; margin-bottom: 0.75rem; }
+.prescription-heading h2 { margin: 0; }
+.prescription-exercise { margin-bottom: 0.5rem; }
+.exercise-select { display: inline-flex; gap: 0.375rem; align-items: center; margin: 0; }
+.exercise-select input { width: auto; }
+.training-combination { margin: 0.875rem 0; min-width: 0; }
+.training-combination-track { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+.training-combination-track > article { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+.training-exercise { margin: 0.75rem 0; border-inline-start: 3px solid transparent; }
+.training-exercise.is-complete { border-inline-start-color: var(--v); }
+.exercise-done { background: var(--v); color: var(--n); }
+.training-exercise-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr); gap: 1rem; margin-top: 0.75rem; }
+.training-exercise-grid .logset { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)) !important; }
+.training-exercise-grid .logset .ref { grid-column: 1 / -1; }
+.training-exercise-grid aside { min-width: 0; }
+@media (max-width: 650px) { .training-exercise-grid { grid-template-columns: minmax(0, 1fr) minmax(96px, 33%); gap: 0.625rem; } }
+@media (max-width: 400px) { .training-exercise-grid { grid-template-columns: minmax(0, 1fr); } }
 .ruler { display: flex; gap: 4px; margin: 8px 0 16px; }
 .ruler i { flex: 1; height: 6px; background: var(--line); transform: skewX(-12deg); }
 .ruler i.on { background: var(--v); }
@@ -127,6 +153,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* ---------------- Ícones animados ---------------- */
 .ic { width: 1.2em; height: 1.2em; flex: none; overflow: visible; vertical-align: -0.22em; }
 .btn .ic, .tag .ic, summary .ic { margin-right: .45em; }
+.btn.icon-only .ic { margin-right: 0; }
+.ic-trash { color: var(--delete-icon); }
 .ic * { transform-box: fill-box; transform-origin: center; }
 .ic .i-draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
 @keyframes i-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -317,7 +345,9 @@ button:focus-visible, summary:focus-visible, [role=button]:focus-visible, [tabin
 @media (max-width: 640px) { .mainnav { top: 0; } }
 
 /* Tema claro: etiquetas e botões secundários em azul-marinho com texto claro (como as etiquetas "ERRO 01" das peças). */
-html:not([data-theme="dark"]) .tag:not(.pub), html:not([data-theme="dark"]) .btn.ghost { background: var(--ink); color: var(--paper); }
+html:not([data-theme="dark"]) .tag:not(.pub), html:not([data-theme="dark"]) .btn.ghost {
+  background: var(--ink); color: var(--paper); --delete-icon: var(--delete-icon-on-dark);
+}
 html:not([data-theme="dark"]) .okmsg.flash, html:not([data-theme="dark"]) .okmsg { font-weight: 700; }
 html:not([data-theme="dark"]) .skeleton { background: linear-gradient(90deg, var(--panel) 25%, var(--panel2) 50%, var(--panel) 75%); background-size: 200% 100%; }
 
@@ -402,6 +432,32 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .ex-toggle { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; flex: 1; min-width: 200px; color: var(--g); border-radius: 6px; }
 .ex-toggle:hover .ex-chev { color: var(--b); }
 .ex-toggle:focus-visible { outline: 3px solid var(--b); outline-offset: 2px; }
+.editor-exercise-media { max-width: 30rem; margin-block: 0.75rem; }
+.editor-exercise-media > summary { cursor: pointer; color: var(--g); font-size: 0.875rem; font-weight: 600; }
+.editor-exercise-media > summary .ic { color: var(--b); }
+.editor-media-select { margin: 0 0 0.5rem; }
+.editor-media-select select { display: block; margin-top: 0.25rem; }
+.editor-sets { margin-top: 0.75rem; }
+.editor-set { border-top: 1px solid var(--line); padding: 0.5rem 0 0.375rem; }
+.editor-set-row { display: grid; grid-template-columns: auto minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto; gap: 0.5rem; align-items: end; }
+.editor-set-number { align-self: center; padding-top: 0.75rem; white-space: nowrap; font-size: 0.875rem; }
+.editor-set-reps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem; }
+.editor-set-field { min-width: 0; }
+.editor-set-field > label { margin: 0 0 0.2rem; font-size: 0.75rem; line-height: 1.2; }
+.editor-set-field :is(input, select, textarea) { padding: 0.45rem 0.5rem; }
+.editor-set-field > textarea { display: block; resize: vertical; }
+.editor-set-actions { display: flex; gap: 0.375rem; }
+.editor-set-details > summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.125rem; cursor: pointer; font-size: 0.8125rem; }
+.editor-set-details > summary::before { content: ""; flex: none; width: 0.375rem; height: 0.375rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.editor-set-details[open] > summary::before { transform: rotate(45deg); }
+.editor-set-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-set-detail-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: 0.5rem; padding-block: 0.25rem 0.375rem; }
+.editor-set-note { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .editor-set-row { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
+  .editor-set-number { padding-top: 0; }
+  .editor-set-actions { grid-row: 1; grid-column: 2 / -1; justify-self: end; }
+}
 .ex-chev { width: 20px; text-align: center; font-size: 16px; }
 
 /* Caixa de feedbacks (personal) e diálogo de conclusão do treino (aluno) */

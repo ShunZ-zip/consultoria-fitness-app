@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/client";
-import { GOALS, LEVELS, validateRoutine, type Visibility } from "../lib/routine";
+import { GOALS, LEVELS, validateRoutine, WORKOUT_LABELS, WORKOUT_LABEL_NAMES, type Visibility, type WorkoutLabel } from "../lib/routine";
 
 export interface RoutineData {
   id: string; name: string; goal: string | null; level: string | null; notes: string | null;
-  startsOn: string | null; endsOn: string | null; visibility: Visibility; autoArchive: boolean; showTime: boolean;
+  startsOn: string | null; endsOn: string | null; visibility: Visibility; autoArchive: boolean; showTime: boolean; workoutLabel?: WorkoutLabel;
 }
 
 export default function RoutineDialog({ studentId, routine, onSaved, onClose }: {
@@ -16,7 +16,7 @@ export default function RoutineDialog({ studentId, routine, onSaved, onClose }: 
   const [f, setF] = useState({
     name: routine?.name ?? "", goal: routine?.goal ?? "", level: routine?.level ?? "", notes: routine?.notes ?? "",
     startsOn: routine?.startsOn ?? "", endsOn: routine?.endsOn ?? "", visibility: (routine?.visibility ?? "always") as Visibility,
-    autoArchive: routine?.autoArchive ?? false, showTime: routine?.showTime ?? true,
+    autoArchive: routine?.autoArchive ?? false, showTime: routine?.showTime ?? true, workoutLabel: routine?.workoutLabel ?? "none",
   });
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null); const opener = useRef<Element | null>(null);
@@ -42,6 +42,7 @@ export default function RoutineDialog({ studentId, routine, onSaved, onClose }: 
     const payload = {
       name: f.name, goal: f.goal || null, level: f.level || null, notes: f.notes.trim() || null,
       startsOn: f.startsOn || null, endsOn: f.endsOn || null, visibility: f.visibility, autoArchive: f.autoArchive, showTime: f.showTime,
+      workoutLabel: f.workoutLabel,
     };
     const msg = validateRoutine({ startsOn: payload.startsOn, endsOn: payload.endsOn, visibility: payload.visibility, autoArchive: payload.autoArchive });
     if (msg) return setError(msg);
@@ -62,6 +63,11 @@ export default function RoutineDialog({ studentId, routine, onSaved, onClose }: 
         <form className="pk-body" onSubmit={submit}>
           <label htmlFor="rt-n">Nome da rotina</label>
           <input id="rt-n" required maxLength={80} value={f.name} onChange={(e) => set("name", e.target.value)} />
+          <label htmlFor="rt-type">Tipo dos treinos</label>
+          <select id="rt-type" value={f.workoutLabel} onChange={(e) => set("workoutLabel", e.target.value as WorkoutLabel)}>
+            {WORKOUT_LABELS.map((mode) => <option key={mode} value={mode}>{WORKOUT_LABEL_NAMES[mode]}</option>)}
+          </select>
+          {f.workoutLabel === "weekday" && <p className="muted">Os dias seguem a ordem dos treinos, começando na segunda-feira.</p>}
           <div className="row" style={{ marginTop: 0 }}>
             <div style={{ flex: 1, minWidth: 160 }}>
               <label htmlFor="rt-g">Objetivo</label>

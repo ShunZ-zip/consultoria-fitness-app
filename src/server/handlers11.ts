@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { dayKey } from "../lib/engagement";
 import { GOALS, hiddenReason, HIDDEN_TEXT, effectiveStatus, LEVELS, validateRoutine, visibleToStudent, type RoutineRule } from "../lib/routine";
+import { WORKOUT_LABELS, type WorkoutLabel } from "../lib/routine";
 import { uid } from "./auth";
 import type { Actor } from "./auth";
 import type { Db } from "./db";
@@ -20,14 +21,15 @@ const routineInput = z.object({
   visibility: z.enum(["always", "from_start"]).default("always"),
   autoArchive: z.boolean().default(false),
   showTime: z.boolean().default(true),
+  workoutLabel: z.enum(WORKOUT_LABELS).optional(),
 });
 
 interface Row {
   id: string; student_id: string; name: string; goal: string | null; level: string | null; notes: string | null;
   starts_on: string | null; ends_on: string | null; visibility: "always" | "from_start"; auto_archive: boolean; show_time: boolean;
-  status: "active" | "archived" | "deleted"; created_at: string; workouts?: number;
+  status: "active" | "archived" | "deleted"; created_at: string; workouts?: number; workout_label: WorkoutLabel;
 }
-const COLS = "r.id, r.student_id, r.name, r.goal, r.level, r.notes, r.starts_on, r.ends_on, r.visibility, r.auto_archive, r.show_time, r.status, r.created_at";
+const COLS = "r.id, r.student_id, r.name, r.goal, r.level, r.notes, r.starts_on, r.ends_on, r.visibility, r.auto_archive, r.show_time, r.status, r.created_at, r.workout_label";
 const rule = (r: Row): RoutineRule => ({ status: r.status, startsOn: r.starts_on, endsOn: r.ends_on, visibility: r.visibility, autoArchive: r.auto_archive });
 const today = () => dayKey(new Date());
 
@@ -37,7 +39,7 @@ function out(r: Row) {
     id: r.id, studentId: r.student_id, name: r.name, goal: r.goal, level: r.level, notes: r.notes,
     startsOn: r.starts_on, endsOn: r.ends_on, visibility: r.visibility, autoArchive: r.auto_archive, showTime: r.show_time,
     status: effectiveStatus(rule(r), t), storedStatus: r.status, workouts: r.workouts ?? 0,
-    hiddenReason: why, hiddenText: why ? HIDDEN_TEXT[why] : null,
+    hiddenReason: why, hiddenText: why ? HIDDEN_TEXT[why] : null, workoutLabel: r.workout_label,
   };
 }
 
@@ -71,10 +73,10 @@ export const createRoutine = route(async (ctx) => {
   checkRules(input);
   const id = uid();
   await ctx.db.query(
-    `insert into routines (id, consultancy_id, student_id, name, goal, level, notes, starts_on, ends_on, visibility, auto_archive, show_time, created_by)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+    `insert into routines (id, consultancy_id, student_id, name, goal, level, notes, starts_on, ends_on, visibility, auto_archive, show_time, created_by, workout_label)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [id, a.consultancyId, ctx.params.id, input.name, input.goal ?? null, input.level ?? null, input.notes || null, input.startsOn ?? null, input.endsOn ?? null,
-      input.visibility, input.autoArchive, input.showTime, a.userId]);
+      input.visibility, input.autoArchive, input.showTime, a.userId, input.workoutLabel ?? "none"]);
   await audit(ctx.db, a, "routine.create", { routineId: id, studentId: ctx.params.id, name: input.name });
   return json({ id }, 201);
 });
@@ -85,8 +87,8 @@ export const updateRoutine = route(async (ctx) => {
   const input = await body(ctx, routineInput);
   checkRules(input);
   await ctx.db.query(
-    `update routines set name = $2, goal = $3, level = $4, notes = $5, starts_on = $6, ends_on = $7, visibility = $8, auto_archive = $9, show_time = $10, updated_at = now() where id = $1`,
-    [cur.id, input.name, input.goal ?? null, input.level ?? null, input.notes || null, input.startsOn ?? null, input.endsOn ?? null, input.visibility, input.autoArchive, input.showTime]);
+    `update routines set name = $2, goal = $3, level = $4, notes = $5, starts_on = $6, ends_on = $7, visibility = $8, auto_archive = $9, show_time = $10, workout_label = coalesce($11, workout_label), updated_at = now() where id = $1`,
+    [cur.id, input.name, input.goal ?? null, input.level ?? null, input.notes || null, input.startsOn ?? null, input.endsOn ?? null, input.visibility, input.autoArchive, input.showTime, input.workoutLabel ?? null]);
   await audit(ctx.db, a, "routine.update", { routineId: cur.id });
   return json({ id: cur.id });
 });
@@ -122,7 +124,7 @@ export const myRoutines = route(async (ctx) => {
     [a.consultancyId, a.userId]);
   const t = today();
   return json(rows.filter((r) => visibleToStudent(rule(r), t)).map((r) => ({
-    id: r.id, name: r.name, goal: r.goal, level: r.level, notes: r.notes, startsOn: r.starts_on, endsOn: r.ends_on, showTime: r.show_time,
+    id: r.id, name: r.name, goal: r.goal, level: r.level, notes: r.notes, startsOn: r.starts_on, endsOn: r.ends_on, showTime: r.show_time, workoutLabel: r.workout_label,
   })));
 });
 

@@ -150,7 +150,9 @@ export default function Organizacao() {
                         <button className="btn ghost small icon-btn" disabled={!neighbor(status, -1)} onClick={() => move(t, neighbor(status, -1)!)} aria-label={neighbor(status, -1) ? `Mover “${t.title}” para ${STATUS_LABEL[neighbor(status, -1)!]}` : `Mover “${t.title}”: não há coluna à esquerda`}>←</button>
                         <button className="btn ghost small icon-btn" disabled={!neighbor(status, 1)} onClick={() => move(t, neighbor(status, 1)!)} aria-label={neighbor(status, 1) ? `Mover “${t.title}” para ${STATUS_LABEL[neighbor(status, 1)!]}` : `Mover “${t.title}”: não há coluna à direita`}>→</button>
                         <button className="btn ghost small" onClick={() => { setEditing(t.id); setDraft({ title: t.title, tag: t.tag, studentId: t.studentId ?? "", dueDate: t.dueDate ?? "" }); }} aria-label={`Editar “${t.title}”`}>Editar</button>
-                        <button className="btn ghost small" onClick={() => remove(t)} aria-label={`Excluir “${t.title}”`}>Excluir</button>
+                        <button type="button" className="btn ghost small" onClick={() => remove(t)} aria-label={`Excluir “${t.title}”`}>
+                          <Icon name="trash" />Excluir
+                        </button>
                       </div>
                     </>
                   )}

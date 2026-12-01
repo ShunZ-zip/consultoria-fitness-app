@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   { key: "adjustRest", label: "Ajustar tempo de descanso", help: "Modificar o intervalo durante a sessão.", default: true },
   { key: "viewVolume", label: "Visualizar volume muscular semanal", help: "Acessar indicadores técnicos da prescrição.", default: false },
   { key: "viewHistory", label: "Consultar treinos anteriores", help: "Acessar programas e registros históricos.", default: true },
+  { key: "downloadPdf", label: "Baixar treino em PDF", help: "Disponibilizar o download da ficha de treino na área do aluno.", default: false },
 ] as const;
 
 export type PermKey = (typeof PERMISSIONS)[number]["key"];

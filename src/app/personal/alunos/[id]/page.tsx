@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import BackLink from "../../../../components/BackLink";
 import Shell from "../../../../components/Shell";
 import Icon from "../../../../components/Icon";
 import StudentFollowUp from "../../../../components/StudentFollowUp";
@@ -56,21 +57,23 @@ export default function PerfilAluno() {
   }
 
   /** Sobe ou desce um treino (todas as versões dele andam juntas). A ordem vale para o aluno também. */
-  async function moveProgram(programId: string, dir: -1 | 1) {
+  async function moveProgram(programId: string, dir: -1 | 1, routineId?: string) {
     const order = [...new Set(versions.map((v) => v.programId))];
-    const i = order.indexOf(programId), j = i + dir;
-    if (i < 0 || j < 0 || j >= order.length) return;
-    [order[i], order[j]] = [order[j], order[i]];
+    const scope = routineId ? [...new Set(versions.filter((v) => v.routineId === routineId).map((v) => v.programId))] : order;
+    const i = scope.indexOf(programId), j = i + dir;
+    if (i < 0 || j < 0 || j >= scope.length) return;
+    const from = order.indexOf(scope[i]), to = order.indexOf(scope[j]);
+    [order[from], order[to]] = [order[to], order[from]];
     setError(""); setSaved("");
     const r = await api(`/students/${id}/workouts/order`, "POST", { programIds: order });
     if (!r.ok) return setError("Não foi possível reordenar os treinos.");
-    setSaved("Ordem dos treinos atualizada."); load();
+    setSaved("Ordem dos treinos atualizada."); await load();
   }
 
   const enabled = perms ? Object.values(perms).filter(Boolean).length : 0;
   return (
     <Shell me={me} logout={logout}>
-      <p><Link href="/personal">← Alunos</Link></p>
+      <BackLink />
       {student === null && <p className="err">Aluno não encontrado.</p>}
       {student && perms && (
         <>
@@ -102,12 +105,12 @@ export default function PerfilAluno() {
                 <span><b style={{ fontSize: 15 }}>{p.label}</b><br /><span className="muted">{p.help}</span></span>
               </label>
             ))}
-            <p className="muted" style={{ marginBottom: 0 }}><b>{enabled} de {PERMISSIONS.length}</b> permissões habilitadas. Padrão proposto do protótipo; ajuste por aluno.</p>
+            <p className="muted" style={{ marginBottom: 0 }}><b>{enabled} de {PERMISSIONS.length}</b> permissões habilitadas.</p>
             {error && <p className="err">{error}</p>}
             {saved && <p className="okmsg">{saved}</p>}
           </div>
 
-          <RoutinesSection studentId={student.id} onChanged={load} />
+          <RoutinesSection studentId={student.id} workouts={versions} onMove={moveProgram} onChanged={load} />
 
           <h2>Treinos</h2>
           {versions.length === 0 && <p className="muted">Nenhum treino ainda.</p>}

@@ -14,11 +14,11 @@ import { SyncQueue, type QueuedOp, type Sender } from "../../../../lib/syncQueue
 import type { MuscleVolume } from "../../../../lib/volume";
 
 interface PSet extends PrescribedSetView { id: string; position: number }
-interface PEx { id: string; exerciseId: string; name: string; alternatives: { id: string; name: string }[]; sets: PSet[] }
+interface PEx { id: string; exerciseId: string; name: string; combinationId?: string | null; alternatives: { id: string; name: string }[]; sets: PSet[] }
 interface Detail { id: string; name: string; isCurrent: boolean; version: number; exercises: PEx[]; routine?: { id: string; name: string; showTime: boolean } | null }
 interface Logged { id: string; versionSetId: string | null; versionExerciseId: string | null; extraExerciseId: string | null; position: number | null; reps: number | null; loadKg: number | null; rir: number | null; restS: number | null; note: string | null }
 interface Extra { id: string; exerciseId: string; name: string; position: number }
-interface Log { id: string; startedAt?: string | null; finishedAt: string | null; exerciseOrder: string[] | null; substitutions: { versionExerciseId: string; exerciseId: string; name: string }[]; extraExercises: Extra[]; sets: Logged[] }
+interface Log { id: string; startedAt?: string | null; finishedAt: string | null; exerciseOrder: string[] | null; completedExercises?: string[]; substitutions: { versionExerciseId: string; exerciseId: string; name: string }[]; extraExercises: Extra[]; sets: Logged[] }
 interface Form { setId: string; reps: string; loadKg: string; rir: string; restS: string; saved: boolean }
 interface CatalogItem { id: string; name: string; muscle: string }
 type LastMap = Record<string, { date: string; best: { reps: number | null; loadKg: number | null } | null; sets: { reps: number | null; loadKg: number | null; rir: number | null }[] }>;
@@ -54,6 +54,7 @@ export default function Registro() {
   const [order, setOrder] = useState<string[]>([]);
   const [subs, setSubs] = useState<Record<string, { id: string; name: string }>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
+  const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());   // relógio do cronômetro da sessão
@@ -93,7 +94,7 @@ export default function Registro() {
     const ex: Extra[] = [...(current?.extraExercises ?? [])];
     for (const e of det.exercises) for (const s of e.sets) {
       const done = current?.sets.find((x) => x.versionSetId === s.id);
-      f[kSet(s.id)] = done ? fromLogged(done) : blank();
+      f[kSet(s.id)] = done ? fromLogged(done) : { ...blank(), loadKg: str(s.loadKg) };
     }
     for (const s of current?.sets ?? []) {
       if (s.versionExerciseId && !s.versionSetId) f[kXs(s.versionExerciseId, s.position!)] = fromLogged(s);
@@ -107,10 +108,16 @@ export default function Registro() {
       if (start) cur = { id: (start.body as any).id, startedAt: (start.body as any).startedAt ?? (typeof start.at === "number" ? new Date(start.at).toISOString() : null), finishedAt: null, exerciseOrder: null, substitutions: [], extraExercises: [], sets: [] };
     }
     if (!cur) cur = current; // concluído e sem novo registro pendente
+    const completed = new Set(cur?.completedExercises ?? []);
     for (const op of pend) {
       const b = op.body as any;
       if (!cur || !(op.path.includes(`/logs/${cur.id}/`) || op.id === `log:${cur.id}` || op.path.endsWith(`/logs/${cur.id}`))) continue;
       if (op.id.startsWith("log:")) continue;
+      else if (op.id.startsWith("complete:")) {
+        for (const exerciseId of b.exerciseIds as string[]) {
+          if (b.completed) completed.add(exerciseId); else completed.delete(exerciseId);
+        }
+      }
       else if (op.id.startsWith("order:")) ord = b.order;
       else if (op.id.startsWith("sub:")) { const ve = op.path.split("/").pop()!; if (b.exerciseId) sb[ve] = { id: b.exerciseId, name: cat.find((x) => x.id === b.exerciseId)?.name ?? "" }; else delete sb[ve]; }
       else if (op.id.startsWith("extra:")) { if (!ex.some((x) => x.id === b.id)) ex.push({ id: b.id, exerciseId: b.exerciseId, name: cat.find((x) => x.id === b.exerciseId)?.name ?? "", position: ex.length + 1 }); }
@@ -120,7 +127,7 @@ export default function Registro() {
       } else if (op.id.startsWith("finish:")) cur = { ...cur, finishedAt: new Date().toISOString() };
     }
     logRef.current = cur; setLog(cur);
-    setOrder(ord); setSubs(sb); setExtras(ex); setForms(f);
+    setOrder(ord); setSubs(sb); setExtras(ex); setForms(f); setCompletedExercises(completed);
   }, [me, queue, id]);
   useEffect(() => { init(); }, [init]);
 
@@ -177,6 +184,34 @@ export default function Registro() {
 
   const patch = (key: string, k: keyof Form, v: string) => setForms((p) => ({ ...p, [key]: { ...p[key], [k]: v, saved: false } }));
 
+  function toggleComplete(ids: string[]) {
+    const current = logRef.current;
+    if (!current || current.finishedAt) return;
+    const completed = !ids.every((id) => completedExercises.has(id));
+    if (completed) for (const exerciseId of ids) {
+      const exercise = detail?.exercises.find((item) => item.id === exerciseId);
+      for (const set of exercise?.sets ?? []) {
+        const key = kSet(set.id);
+        const form = forms[key];
+        if (form && !form.saved && (form.reps !== "" || (form.loadKg !== "" && form.loadKg !== str(set.loadKg)) ||
+          form.rir !== "" || form.restS !== "")) save(key);
+      }
+      for (const key of Object.keys(forms).filter((key) => key.startsWith(`x:${exerciseId}:`) || key.startsWith(`e:${exerciseId}:`))) {
+        const form = forms[key];
+        if (!form.saved && (form.reps !== "" || form.loadKg !== "")) save(key);
+      }
+    }
+    setCompletedExercises((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (completed) next.add(id); else next.delete(id);
+      }
+      return next;
+    });
+    enqueue({ id: `complete:${current.id}:${crypto.randomUUID()}`, method: "PUT", path: `/logs/${current.id}/exercise-completion`,
+      body: { exerciseIds: ids, completed }, label: "Confirmação de exercício" });
+  }
+
   function save(key: string, prescribedRest?: number | null) {
     setError("");
     const logId = ensureLog();
@@ -226,7 +261,8 @@ export default function Registro() {
 
   function again() {
     logRef.current = null; setLog(null); setSubs({}); setExtras([]); setOrder(detail?.exercises.map((e) => e.id) ?? []);
-    setForms(Object.fromEntries(Object.keys(forms).filter((k) => k.startsWith("s:")).map((k) => [k, blank()])));
+    setForms(Object.fromEntries((detail?.exercises ?? []).flatMap((e) => e.sets.map((s) => [kSet(s.id), { ...blank(), loadKg: str(s.loadKg) }]))));
+    setCompletedExercises(new Set());
     setSummary(null);
     startWorkout();   // "iniciar outra execução" já começa a sessão
   }
@@ -242,6 +278,21 @@ export default function Registro() {
   const readOnly = finished || viewing || (detail ? !detail.isCurrent && !log : false);
   const elapsed = running && showTime ? elapsedText(log?.startedAt ?? null, nowMs) : null;
   const byId = new Map(detail?.exercises.map((e) => [e.id, e]) ?? []);
+  const exerciseGroups: string[][] = [];
+  const rendered = new Set<string>();
+  for (const exerciseId of order) {
+    if (rendered.has(exerciseId)) continue;
+    const combination = byId.get(exerciseId)?.combinationId;
+    const members = combination ? order.filter((id) => byId.get(id)?.combinationId === combination) : [exerciseId];
+    members.forEach((id) => rendered.add(id));
+    exerciseGroups.push(members);
+  }
+  function completionControl(ids: string[]) {
+    const done = ids.every((id) => completedExercises.has(id));
+    if (readOnly) return done ? <span className="tag pub">✓ Concluído</span> : null;
+    return <button type="button" className={`btn small ${done ? "exercise-done" : "ghost"}`}
+      aria-pressed={done} onClick={() => toggleComplete(ids)}>{done ? "✓ Concluído" : ids.length > 1 ? "Confirmar combinação" : "Confirmar exercício"}</button>;
+  }
 
   // Função de renderização (não um componente): mantém o foco dos campos ao digitar.
   const setRow = (k: string, label: React.ReactNode, ref_?: React.ReactNode, restS?: number | null) => {
@@ -252,7 +303,7 @@ export default function Registro() {
       <div key={k} className="logset" style={{ gridTemplateColumns: `minmax(140px, 1.6fr) repeat(${cols - 1}, 1fr) auto`, marginTop: 12 }}>
         <div className="ref muted" id={`${k}-ref`}>{label}{ref_}</div>
         <div><label id={`${k}-reps-l`} htmlFor={`${k}-reps`}>Reps</label><input id={`${k}-reps`} aria-labelledby={`${k}-ref ${k}-reps-l`} inputMode="numeric" disabled={readOnly} value={f.reps} onChange={(e) => patch(k, "reps", e.target.value)} /></div>
-        <div><label id={`${k}-loadKg-l`} htmlFor={`${k}-loadKg`}>Carga (kg)</label><input id={`${k}-loadKg`} aria-labelledby={`${k}-ref ${k}-loadKg-l`} inputMode="decimal" disabled={readOnly} value={f.loadKg} onChange={(e) => patch(k, "loadKg", e.target.value)} /></div>
+        <div><label id={`${k}-loadKg-l`} htmlFor={`${k}-loadKg`}>Carga usada (kg)</label><input id={`${k}-loadKg`} aria-labelledby={`${k}-ref ${k}-loadKg-l`} inputMode="decimal" disabled={readOnly} value={f.loadKg} onChange={(e) => patch(k, "loadKg", e.target.value)} /></div>
         <div><label id={`${k}-rir-l`} htmlFor={`${k}-rir`}>RIR</label><input id={`${k}-rir`} aria-labelledby={`${k}-ref ${k}-rir-l`} inputMode="numeric" disabled={readOnly} value={f.rir} onChange={(e) => patch(k, "rir", e.target.value)} /></div>
         {perms?.adjustRest && <div><label id={`${k}-restS-l`} htmlFor={`${k}-restS`}>Desc. real (s)</label><input id={`${k}-restS`} aria-labelledby={`${k}-ref ${k}-restS-l`} inputMode="numeric" disabled={readOnly} value={f.restS} onChange={(e) => patch(k, "restS", e.target.value)} /></div>}
         <button className="btn small" disabled={readOnly || (f.reps === "" && f.loadKg === "")} onClick={() => save(k, restS)}>
@@ -293,8 +344,16 @@ export default function Registro() {
       {detail && perms && (
         <>
           <h1>{detail.name} <span className="sub">· v{detail.version}</span></h1>
+          {perms.downloadPdf && <button className="btn ghost small" type="button" onClick={async () => {
+            try {
+              const { downloadWorkoutPdf } = await import("../../../../lib/workoutPdf");
+              downloadWorkoutPdf(detail.name, detail.exercises);
+            } catch {
+              setError("Não foi possível baixar o PDF. Tente novamente.");
+            }
+          }}>Baixar treino em PDF</button>}
           {!detail.isCurrent && <p className="muted"><span className="tag">Versão anterior</span> Somente consulta: seu personal publicou uma versão mais nova.</p>}
-          <p className="muted">{viewing ? "Veja a prescrição do seu personal e, quando for treinar, toque em Iniciar treino." : "Registre o que você realmente fez. A prescrição do seu personal não é alterada; ajustes que você faz ficam como adaptações."}</p>
+          <p className="muted">{viewing ? "Toque em Iniciar treino para editar a carga usada e registrar as séries." : "Informe a carga que você usou em cada série e toque em Salvar."}</p>
           {viewing && (
             <section className="run-banner" aria-label="Modo visualização">
               <button type="button" className="btn big" onClick={startWorkout}><Icon name="play" />Iniciar treino</button>
@@ -315,20 +374,35 @@ export default function Registro() {
             </div>
           )}
 
-          {order.map((veId, i) => {
+          {exerciseGroups.map((members) => {
+            const combined = members.length > 1;
+            const groupId = `exercise-group-${members[0]}`;
+            return <section key={members[0]} className={combined ? "training-combination card" : "training-unit"}>
+              {combined && <header className="row between">
+                <div><b>Exercícios combinados</b><div className="muted">Alterne entre os dois exercícios.</div></div>
+                {completionControl(members)}
+                <nav className="row" aria-label="Exercícios da combinação">
+                  {members.map((member, index) => <button type="button" key={member} className="btn ghost small"
+                    onClick={() => {
+                      const track = document.getElementById(groupId);
+                      const slide = track?.children[index];
+                      if (track && slide) track.scrollTo({ left: track.scrollLeft + slide.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: "smooth" });
+                    }}>{index === 0 ? "Exercício A" : "Exercício B"}</button>)}
+                </nav>
+              </header>}
+              <div id={groupId} className={combined ? "training-combination-track" : undefined}>
+              {members.map((veId) => {
+            const i = order.indexOf(veId);
             const e = byId.get(veId); if (!e) return null;
             const sub = subs[veId];
             const options = perms.substituteFree ? catalog.filter((c) => c.id !== e.id && c.name !== e.name) : (perms.substituteAuthorized ? e.alternatives : []);
             const xsPrefix = `x:${e.id}:`;
             const lastE = last[e.id];
             return (
-              <div className="card" key={e.id}>
+              <article className={`card training-exercise${completedExercises.has(e.id) ? " is-complete" : ""}`} key={e.id}>
                 <div className="row between">
                   <b>{sub ? <>{sub.name} <span className="muted" style={{ fontWeight: 500 }}>(no lugar de {e.name})</span></> : e.name}</b>
-                  <button type="button" className={`media-tile${openMedia[e.id] ? " on" : ""}`} aria-expanded={!!openMedia[e.id]} aria-controls={`media-${e.id}`}
-                    aria-label={`${openMedia[e.id] ? "Fechar" : "Ver"} a demonstração de ${sub?.name ?? e.name}`} onClick={() => setOpenMedia((m) => ({ ...m, [e.id]: !m[e.id] }))}>
-                    <span className="media-play" aria-hidden="true"><Icon name="play" /></span><span className="media-cap">Demonstração</span>
-                  </button>
+                  {completionControl([e.id])}
                   {perms.reorder && !readOnly && (
                     <span className="row">
                       <button className="btn ghost small" aria-label="Subir exercício" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
@@ -336,7 +410,7 @@ export default function Registro() {
                     </span>
                   )}
                 </div>
-                {openMedia[e.id] && <MediaPanel exerciseId={sub?.id ?? e.exerciseId} key={sub?.id ?? e.exerciseId} id={`media-${e.id}`} />}
+                <div className="training-exercise-grid"><div>
                 {lastE && !sub && <div className="muted" data-testid="last-training" style={{ marginTop: 6 }}>Último treino: <b style={{ color: "var(--g)" }}>{fmtLast(lastE)}</b></div>}
                 {options.length > 0 && !readOnly && (
                   <div style={{ marginTop: 8, maxWidth: 360 }}>
@@ -356,13 +430,23 @@ export default function Registro() {
                     <button className="btn ghost small" onClick={() => setForms((p) => ({ ...p, [kXs(e.id, nextPos(xsPrefix))]: blank() }))}>+ Série extra</button>
                   </div>
                 )}
-              </div>
+                </div>
+                <aside aria-label={`Demonstração de ${sub?.name ?? e.name}`}>
+                  <button type="button" className={`media-tile${openMedia[e.id] ? " on" : ""}`} aria-expanded={!!openMedia[e.id]} aria-controls={`media-${e.id}`}
+                    aria-label={`${openMedia[e.id] ? "Fechar" : "Ver"} a demonstração de ${sub?.name ?? e.name}`} onClick={() => setOpenMedia((m) => ({ ...m, [e.id]: !m[e.id] }))}>
+                    <span className="media-play" aria-hidden="true"><Icon name="play" /></span><span className="media-cap">Demonstração</span>
+                  </button>
+                  {openMedia[e.id] && <MediaPanel exerciseId={sub?.id ?? e.exerciseId} key={sub?.id ?? e.exerciseId} id={`media-${e.id}`} />}
+                </aside></div>
+              </article>
             );
+          })}
+          </div></section>;
           })}
 
           {extras.map((x) => (
             <div className="card" key={x.id}>
-              <b>{x.name}</b> <span className="tag">Exercício extra</span>
+              <div className="row between"><span><b>{x.name}</b> <span className="tag">Exercício extra</span></span>{completionControl([x.id])}</div>
               {extraSetKeys(`e:${x.id}:`).map((k) => setRow(k, <>Série {k.split(":").at(-1)}<br /></>, <>sem prescrição</>))}
               {!readOnly && (
                 <div style={{ marginTop: 10 }}>

@@ -3,18 +3,27 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/client";
-import { periodText, subtitle, type RoutineStatus } from "../lib/routine";
+import { periodText, subtitle, VISIBILITY_LABEL, workoutLabel, WORKOUT_LABEL_NAMES, type RoutineStatus } from "../lib/routine";
+import Icon from "./Icon";
 import RoutineDialog, { type RoutineData } from "./RoutineDialog";
 
 export interface RoutineItem extends RoutineData {
   studentId: string; status: RoutineStatus; storedStatus: RoutineStatus; workouts: number; hiddenReason: string | null; hiddenText: string | null;
 }
 const TABS: { k: RoutineStatus; l: string }[] = [{ k: "active", l: "Ativas" }, { k: "archived", l: "Arquivadas" }, { k: "deleted", l: "Excluídas" }];
+interface RoutineWorkout { id: string; programId: string; name: string; routineId: string | null; isCurrent: boolean; status: string; logCount: number }
 
-export default function RoutinesSection({ studentId, onChanged }: { studentId: string; onChanged?: () => void }) {
+export default function RoutinesSection({ studentId, workouts, onMove, onChanged }: {
+  studentId: string; workouts: RoutineWorkout[];
+  onMove: (programId: string, direction: -1 | 1, routineId: string) => Promise<void>;
+  onChanged?: () => void;
+}) {
   const [list, setList] = useState<RoutineItem[] | null>(null);
   const [tab, setTab] = useState<RoutineStatus>("active");
   const [dialog, setDialog] = useState<RoutineItem | "new" | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [sorting, setSorting] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [info, setInfo] = useState(""); const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -49,25 +58,60 @@ export default function RoutinesSection({ studentId, onChanged }: { studentId: s
         <p className="muted">{tab === "active" ? "Nenhuma rotina ativa. Treinos sem rotina continuam visíveis para o aluno." : tab === "archived" ? "Nenhuma rotina arquivada." : "Nenhuma rotina excluída."}</p>
       ) : (
         <ul className="fb-list">
-          {shown.map((r) => (
+          {shown.map((r) => {
+            const linked = workouts.filter((v) => v.routineId === r.id && (v.isCurrent ||
+              (v.status === "draft" && !workouts.some((w) => w.programId === v.programId && w.isCurrent))));
+            const expanded = openId === r.id;
+            return (
             <li key={r.id} className="card rt-card">
               <div className="row between">
-                <b className="fb-name">{r.name}</b>
+                <button type="button" className="ex-toggle fb-name" aria-expanded={expanded} aria-controls={`routine-${r.id}`}
+                  onClick={() => { setOpenId(expanded ? null : r.id); setSorting(false); }}><b>{r.name}</b></button>
                 <span className="tag">{r.workouts} {r.workouts === 1 ? "treino" : "treinos"}</span>
               </div>
               {subtitle(r.goal, r.level) && <div className="muted">{subtitle(r.goal, r.level)}</div>}
               <div className="muted">{periodText(r.startsOn, r.endsOn)}{r.hiddenText ? ` · ${r.hiddenText}` : ""}</div>
               {r.notes && <details className="rt-notes"><summary>Orientações gerais</summary><p>{r.notes}</p></details>}
-              <div className="row" style={{ marginTop: 10 }}>
-                {tab !== "deleted" && <Link className="btn small" href={`/personal/treinos/novo?aluno=${studentId}&rotina=${r.id}`}>+ Treino</Link>}
+              <details className="rt-notes">
+                <summary>Ações da rotina</summary>
+                <div className="row" style={{ marginTop: 10 }}>
                 <button type="button" className="btn ghost small" onClick={() => setDialog(r)}>Editar</button>
                 {tab === "active" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "archived", `Rotina “${r.name}” arquivada; o aluno deixou de vê-la.`)}>Arquivar</button>}
                 {tab !== "active" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "active", `Rotina “${r.name}” restaurada.`)}>Restaurar</button>}
-                {tab !== "deleted" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "deleted", `Rotina “${r.name}” excluída (oculta). Os treinos e registros continuam guardados.`)}>Excluir</button>}
-              </div>
+                {tab !== "deleted" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "deleted", `Rotina “${r.name}” excluída (oculta). Os treinos e registros continuam guardados.`)}>
+                  <Icon name="trash" />Excluir
+                </button>}
+                </div>
+              </details>
+              {expanded && <div id={`routine-${r.id}`} className="rt-detail">
+                <p className="muted">Tipo {WORKOUT_LABEL_NAMES[r.workoutLabel ?? "none"]} · Visibilidade {VISIBILITY_LABEL[r.visibility]} · Arquivamento automático {r.autoArchive ? "sim" : "não"}</p>
+                <div className="row">
+                  {linked.length > 1 && <button type="button" className="btn ghost small" aria-pressed={sorting}
+                    onClick={() => setSorting(!sorting)}>{sorting ? "Concluir reordenação" : "Reordenar treinos"}</button>}
+                  {tab !== "deleted" && <Link className="btn small" href={`/personal/treinos/novo?aluno=${studentId}&rotina=${r.id}`}>Adicionar treino</Link>}
+                </div>
+                {linked.length === 0 && <p className="muted">Nenhum treino nesta rotina.</p>}
+                <ol className="rt-workouts">
+                  {linked.map((v, i) => <li key={v.programId} className="row between">
+                    <div>
+                      {workoutLabel(r.workoutLabel, i) && <div className="muted">{workoutLabel(r.workoutLabel, i)}</div>}
+                      <Link href={`/personal/treinos/${v.id}`}>{v.name}</Link>
+                      <div className="muted">{v.status === "draft" ? "Rascunho" : `${v.logCount} registro(s)`}</div>
+                    </div>
+                    {sorting && <div className="row">
+                      {([-1, 1] as const).map((direction) => <button type="button" className="btn ghost small" key={direction}
+                        disabled={moving || (direction < 0 ? i === 0 : i === linked.length - 1)}
+                        aria-label={`${direction < 0 ? "Subir" : "Descer"} ${v.name}`}
+                        onClick={async () => { setMoving(true); try { await onMove(v.programId, direction, r.id); } finally { setMoving(false); } }}>
+                        {direction < 0 ? "↑" : "↓"}
+                      </button>)}
+                    </div>}
+                  </li>)}
+                </ol>
+              </div>}
               {r.status === "archived" && r.storedStatus === "active" && <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>Arquivada automaticamente pelo vencimento. Restaurar desliga o arquivamento automático desta rotina; para só estender o período, use Editar e mude a data de fim.</p>}
             </li>
-          ))}
+          );})}
         </ul>
       )}
       {dialog && (
