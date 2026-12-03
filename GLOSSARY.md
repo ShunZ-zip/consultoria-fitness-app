@@ -8,7 +8,7 @@ Plataforma em que personais mantêm suas consultorias e acompanham o treinamento
 
 **Personal**:
 Profissional dono de uma única Consultoria, que prescreve Treinos e acompanha Alunos. Nunca é também Aluno.
-_Avoid_: Instrutor, treinador, trainer
+_Avoid_: Instrutor, treinador
 
 **Aluno**:
 Pessoa que treina sob acompanhamento de um ou mais Personais, online ou presencialmente. Pode existir sem estar em nenhuma Consultoria.

@@ -69,13 +69,13 @@ Documento para revisão dos sócios. Ainda não existe SQL nem alteração de c�
 - Acesso a uma funcionalidade = flag global ligada + incluída no plano + permitida ao usuário.
 - Criar consultoria: registrar em `tenants`, criar o schema, aplicar a estrutura, copiar o catálogo e os dados iniciais.
 - Cada migração é aplicada a todos os schemas, gravando `tenants.schema_version`.
-- No Supabase, os schemas de tenant não são expostos na API automática. O backend usa conexão direta e define o schema dentro de cada transação (`set local search_path`).
+- No Supabase, os schemas de tenant não são expostos na API automática. O backend usa conexão direta e seleciona o schema da consultoria a cada requisição (ver ADR 0006).
 
 ## 4. Schema `public`
 
 ```mermaid
 erDiagram
-  PROFILES ||--o| INSTRUCTOR_PROFILES : "personal"
+  PROFILES ||--o| TRAINER_PROFILES : "personal"
   PROFILES ||--o| STUDENT_PROFILES : "aluno"
   PROFILES ||--o| TENANTS : "dono"
   PROFILES ||--o{ TENANT_MEMBERSHIPS : "acessa"
@@ -97,7 +97,7 @@ erDiagram
 
   PROFILES {
     uuid id PK "igual a auth.users.id"
-    user_role role "admin, personal ou student"
+    user_role role "admin, trainer ou student"
     text name
     text avatar_url
     text email
@@ -105,7 +105,7 @@ erDiagram
     date birth_date
     timestamptz created_at
   }
-  INSTRUCTOR_PROFILES {
+  TRAINER_PROFILES {
     uuid profile_id PK
     text cref "opcional"
   }
@@ -460,7 +460,7 @@ erDiagram
     jsonb answers
     text status "pending, done"
     uuid requested_by
-    text filled_by "student, personal"
+    text filled_by "student, trainer"
     timestamptz submitted_at
   }
   CHECKIN_CONFIGS {
@@ -586,5 +586,5 @@ Referências: [split de pagamentos](https://docs.asaas.com/docs/split-de-pagamen
 | Taxa da plataforma sobre o pagamento do aluno | Percentual, valor fixo ou nenhuma; e quem paga a tarifa do Asaas |
 | Quem emite a cobrança | Confirmar a proposta da seção 7 |
 | Prazo para guardar dados de consultoria cancelada | Definir com orientação jurídica |
-| Dados reais no app atual | Se houver, é preciso um plano de migração |
-| Stack do front e do backend | O projeto atual mistura Next.js e Vite |
+
+A stack está em `docs/stack-refatoracao.md`. Não há dados reais, então o banco começa do zero.

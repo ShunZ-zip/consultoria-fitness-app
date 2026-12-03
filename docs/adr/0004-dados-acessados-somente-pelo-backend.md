@@ -1,6 +1,6 @@
 # Dados de negócio acessados somente pelo backend
 
-Usamos o Supabase para autenticação, armazenamento de arquivos e PostgreSQL, mas o navegador não consulta os dados de negócio pela API automática: tudo passa pelo backend, que valida a sessão, confere o vínculo no `public` e define o schema dentro de cada transação. Schemas criados dinamicamente teriam de ser expostos um a um na configuração dessa API.
+Usamos o Supabase para autenticação, armazenamento de arquivos e PostgreSQL, mas o navegador não consulta os dados de negócio pela API automática: tudo passa pelo backend, que valida a sessão, confere o vínculo no `public` e seleciona o schema da consultoria. Schemas criados dinamicamente teriam de ser expostos um a um na configuração dessa API.
 
 ## Considered Options
 
