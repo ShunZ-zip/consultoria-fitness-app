@@ -27,5 +27,5 @@ Responder sempre em pt-BR.
 - Issue #22: conferir 430 px, "reduzir movimento", teclado, arrastar que levanta, carrossel por toque, todos os botões e formulários, `npm run validate`; registrar o segundo Reel em `docs/`.
 - Puxar para atualizar e folha inferior foram testados só no navegador com toques simulados: conferir em celular de verdade.
 - Itens do checklist que dependem de publicação ou do dono: ver o PDF.
-- Fila offline: se a conta mudar no mesmo navegador com envio pendente, o servidor recusa e o registro vira conflito descartável (ver issue própria).
+- Fila offline: se a conta mudar no mesmo navegador com envio pendente, o servidor recusa e o registro vira conflito descartável (issue #24).
 - Decisões abertas: issues #8, #14, #15, #16, #17.
