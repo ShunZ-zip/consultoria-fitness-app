@@ -15,3 +15,16 @@ Só no celular (até 640 px), em `Shell.tsx` e no fim de `globals.css`:
 
 ## Falta conferir
 Celular de verdade (teclado aberto, área segura) e a animação dos diálogos no computador.
+
+## Termos de design (instagram.com/p/Dd7CvdpRkTJ)
+- **Glassmorphism:** barra do celular e fundo dos diálogos. Some quando o sistema pede menos transparência.
+- **Hover state:** cartões clicáveis e botões sobem de leve no mouse; foco do teclado muda a borda.
+- **Hero section:** não copiada, a pedido do usuário. Cartões de depoimento também não (regra do produto).
+
+## 10 detalhes de design (instagram.com/p/DgapbbLt8qD)
+- **Aplicados:** traço do ícone no peso da fonte, fade no quadro que rola de lado, desfoque na troca de ícone, profundidade no tema escuro, altura em `dvh`.
+- **Já valiam:** raio concêntrico (barra) e bordas com transparência.
+- **Ficaram de fora:** paleta e gradiente em OKLCH (a marca tem 4 cores fixas) e multiply em foto de produto (não há foto com fundo branco).
+
+## Visto e não corrigido
+Na evolução do aluno, em 375 px, os balões de recorde do gráfico se sobrepõem.
