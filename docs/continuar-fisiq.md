@@ -29,3 +29,6 @@ Responder sempre em pt-BR.
 - Itens do checklist que dependem de publicação ou do dono: ver o PDF.
 - Fila offline: se a conta mudar no mesmo navegador com envio pendente, o servidor recusa e o registro vira conflito descartável (issue #24).
 - Decisões abertas: issues #8, #14, #15, #16, #17.
+
+## Versão única local (27/12/2026)
+Zip de 26/11, commits do José Henrique, pasta local e alterações do chat estão juntos neste branch. **Não enviado ao GitHub a pedido do usuário.** Ver `docs/reels-barra-e-movimento.md`.

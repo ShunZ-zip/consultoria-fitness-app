@@ -368,7 +368,7 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 /* Aba ativa: o indicador desliza entre as abas (a barra não recarrega ao trocar de tela). */
 .mainnav { position: sticky; }
 .nav-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); pointer-events: none;
-  transition: transform .38s var(--ease-out), width .38s var(--ease-out), height .38s var(--ease-out); }
+  transition: transform .28s var(--ease-out), width .28s var(--ease-out), height .28s var(--ease-out); }
 .nav-pill::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; background: var(--v); border-radius: 2px; }
 .navlink { z-index: 1; }
 .navlink.on { background: transparent !important; border-color: transparent; }
@@ -543,3 +543,40 @@ a.who-name:hover { text-decoration: underline; text-decoration-color: var(--v); 
 }
 @keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pk-dialog { animation: none; } }
+
+/* Celular: barra flutuante embaixo, que encolhe ao rolar para baixo e cresce com "Mais". */
+.nav-more { display: none; }
+@media (max-width: 640px) {
+  .mainnav { position: fixed; top: auto; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 2px; padding: 6px; overflow: visible;
+    border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 12px 28px -8px var(--shadow); transition: left .22s ease, right .22s ease; }
+  .mainnav .navlink, .nav-more { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 0 8px; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; border-radius: 16px; }
+  .nav-more { border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+  .nav-more.on, .mainnav.open .nav-more { color: var(--g); }
+  .mainnav .navlink.extra { display: none; }
+  .mainnav.open .navlink.extra { display: flex; grid-row: 1; animation: nav-grow .22s ease-out; }
+  .mainnav.open .navlink:not(.extra), .mainnav.open .nav-more { grid-row: 2; }
+  .mainnav .navbadge { position: absolute; top: 0; left: calc(50% + 4px); }
+  .mainnav .nav-pill { border-radius: 16px; }
+  .mainnav.compact { left: 36px; right: 36px; }
+  .mainnav.compact .navlink, .mainnav.compact .nav-more { min-height: 44px; }
+  .mainnav.compact .navlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell-root .wrap { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  /* com o teclado aberto a barra sai do caminho */
+  .shell-root:has(main :is(textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file])):focus) .mainnav { display: none; }
+}
+@keyframes nav-grow { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .mainnav { transition: none !important; } .mainnav.open .navlink.extra { animation: none; } }
+
+/* Princípios de movimento (Reel "19 princípios"): toque responde na hora, o que abre nasce do toque, tudo abaixo de 300 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .navlink, .nav-more { transition-property: background-color, color, border-color, filter, scale; }
+  .btn, .nav-more { transition-duration: .14s; transition-timing-function: ease-out; }
+  .btn:not(:disabled):active, .mainnav .navlink:active, .nav-more:active { scale: .95; }
+  .mainnav.open .navlink.extra { animation-fill-mode: backwards; }
+  .mainnav.open .navlink.extra ~ .navlink.extra { animation-delay: 35ms; }
+  .mainnav.open .navlink.extra ~ .navlink.extra ~ .navlink.extra { animation-delay: 70ms; }
+}
+@media (min-width: 561px) and (prefers-reduced-motion: no-preference) {
+  .pk-backdrop > .pk-dialog { animation: from-tap .26s cubic-bezier(.23, 1, .32, 1); }
+}
+@keyframes from-tap { from { translate: calc(var(--tap-x, 50vw) - 50vw) calc(var(--tap-y, 50vh) - 50vh); scale: .4; opacity: 0; } }
