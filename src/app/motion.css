@@ -1,0 +1,102 @@
+/* Transições (referência: Reel "10 transições"). Só as 4 cores da marca. "Reduzir movimento" desliga tudo no fim do arquivo. */
+
+/* 1. Chave de ligar que estica ao apertar */
+input[type="checkbox"][role="switch"] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px !important; height: 26px !important; min-height: 26px !important;
+  margin: 0; padding: 0; border-radius: 13px; background: var(--line); border: 1px solid var(--line); cursor: pointer; transition: background-color .25s ease; }
+input[type="checkbox"][role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 10px; background: var(--paper);
+  box-shadow: 0 1px 4px var(--shadow); transition: left .28s cubic-bezier(.34, 1.4, .64, 1), width .18s ease; }
+input[type="checkbox"][role="switch"]:active::after { width: 27px; }
+input[type="checkbox"][role="switch"]:checked { background: var(--v); }
+input[type="checkbox"][role="switch"]:checked::after { left: 22px; }
+input[type="checkbox"][role="switch"]:checked:active::after { left: 15px; }
+html[data-theme="dark"] input[type="checkbox"][role="switch"]::after { background: var(--paper); }
+
+/* 2. Segurar para confirmar */
+.hold-btn { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold-fill { position: absolute; inset: 0; background: var(--v); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
+.hold-btn.holding .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms) linear; }
+.hold-text { position: relative; }
+.hold-btn.holding .hold-text { background: var(--paper); color: var(--ink); border-radius: 4px; padding: 0 6px; }
+.hold-btn.holding .hold-text .ic { color: var(--ink); }
+
+/* 3. Botão ímã */
+.magnetic { display: inline-flex; padding: 6px; margin: -6px; }
+.magnetic-in { display: inline-flex; transition: translate .25s cubic-bezier(.23, 1, .32, 1); }
+
+/* 4. Abas com marcador deslizante */
+.pk-tabs.sliding { position: relative; }
+.tabs-pill { position: absolute; left: 0; top: 0; border-radius: 8px; background: var(--v); pointer-events: none;
+  transition: transform .34s cubic-bezier(.34, 1.25, .64, 1), width .34s cubic-bezier(.34, 1.25, .64, 1); }
+.pk-tabs.sliding .pk-tab { position: relative; transition: color .2s ease; }
+.pk-tabs.sliding.ready .pk-tab.on { background: transparent; border-color: transparent; }
+
+/* 5. Carregamento de conteúdo: cartão-fantasma */
+.skeleton-card { border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.skeleton-block { height: 90px; margin-bottom: 14px; }
+.skeleton-person { display: flex; gap: 12px; align-items: center; }
+.skeleton-person > .skeleton:first-child { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.skeleton-person > div { flex: 1; }
+
+/* 6. Botão que vira barra de progresso */
+.prog-btn { position: relative; overflow: hidden; }
+.prog-btn:disabled.busy { opacity: 1; cursor: progress; }
+.prog-fill { position: absolute; inset: 0; background: var(--paper); transform: scaleX(0); transform-origin: left; opacity: 0; }
+.prog-btn.busy .prog-fill { opacity: .7; transform: scaleX(.9); transition: transform 6s cubic-bezier(.05, .7, .2, 1); }
+.prog-btn.done .prog-fill { opacity: 0; transform: scaleX(1); transition: transform .2s ease-out, opacity .35s .15s ease; }
+.prog-label { position: relative; display: inline-block; transition: opacity .2s ease; }
+.prog-state { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.prog-state:empty { display: none; }
+.prog-btn.busy .prog-label, .prog-btn.done .prog-label { opacity: 0; }
+
+/* 7. Menu que nasce de um botão */
+.popmenu { position: relative; display: inline-block; }
+.popmenu-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 190px; padding: 6px; display: grid; gap: 2px;
+  background: var(--n); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px -12px var(--shadow);
+  transform-origin: 24px 0; animation: pop-in .26s cubic-bezier(.34, 1.4, .64, 1) both; }
+.popmenu-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--g); font: inherit; font-size: 14px; text-align: left; cursor: pointer; animation: pop-item .24s ease both; animation-delay: calc(var(--i) * 35ms); }
+.popmenu-item:hover, .popmenu-item:focus-visible { background: var(--panel2); outline: none; }
+.popmenu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--g); }
+@keyframes pop-in { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes pop-item { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+.card:has(.popmenu) { overflow: visible; }
+.card:has(.popmenu-list) { position: relative; z-index: 20; }
+
+/* 8. Busca que abre suave */
+.xsearch { display: flex; align-items: center; width: 46px; max-width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 23px; background: var(--panel2);
+  overflow: hidden; transition: width .38s cubic-bezier(.34, 1.2, .64, 1), border-radius .38s ease; }
+.xsearch.open { width: 100%; border-radius: 10px; }
+.xsearch:focus-within { outline: 2px solid var(--g); outline-offset: 2px; }
+.xsearch-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--g); cursor: pointer; font-size: 16px; }
+.xsearch input.xsearch-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 8px 10px 8px 0; opacity: 0; transition: opacity .2s ease; }
+.xsearch.open input.xsearch-input { opacity: 1; transition-delay: .1s; }
+.xsearch-slot { flex: 1 1 220px; min-width: 46px; }
+
+/* 9. Progresso que acompanha: balão sobre o controle deslizante */
+.range-bubble { position: relative; display: block; flex: 1; min-width: 0; padding-top: 30px; }
+.range-bubble input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.range-bubble input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--v) var(--pct), var(--line) var(--pct)); }
+.range-bubble input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 2px 6px var(--shadow); transition: scale .15s ease; }
+.range-bubble input[type="range"]:active::-webkit-slider-thumb { scale: 1.2; }
+.range-bubble input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+.range-bubble input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--v); }
+.range-bubble input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); }
+.rb-tip { position: absolute; top: 0; min-width: 34px; padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--paper); font-weight: 800; font-size: 13px; text-align: center;
+  translate: -50% 0; transition: left .12s ease-out; pointer-events: none; border: 1px solid var(--line); }
+.rb-tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; translate: -50% 0; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+.rb-tip.empty { opacity: .7; }
+
+/* 10. Coração de líquido (favorito) */
+.lheart { width: 28px; height: 28px; display: block; margin: auto; overflow: visible; }
+.lh-line { fill: none; stroke: var(--g); stroke-width: 1.8; stroke-linejoin: round; }
+.lh-level { transform: translateY(20px); transition: transform .7s cubic-bezier(.45, 0, .25, 1); }
+.lheart.on .lh-level { transform: translateY(-1px); }
+.lh-wave { fill: var(--v); animation: lh-wave 1.6s linear infinite; }
+@keyframes lh-wave { to { transform: translateX(12px); } }
+.lheart.on { animation: lh-pop .45s .5s ease; }
+@keyframes lh-pop { 45% { transform: scale(1.18); } }
+
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"][role="switch"], input[type="checkbox"][role="switch"]::after, .tabs-pill, .xsearch, .xsearch-input, .magnetic-in, .rb-tip, .lh-level, .prog-fill { transition: none !important; }
+  .popmenu-list, .popmenu-item, .lh-wave, .lheart.on { animation: none; }
+}

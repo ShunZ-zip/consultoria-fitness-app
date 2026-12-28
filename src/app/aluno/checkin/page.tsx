@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import ProgressButton from "../../../components/motion/ProgressButton";
 import { useCallback, useEffect, useState } from "react";
 import FieldsForm from "../../../components/FieldsForm";
 import Shell from "../../../components/Shell";
@@ -25,9 +26,9 @@ export default function Checkin() {
     setBusy(true); setError(""); setErrors({});
     const r = await api("/me/checkin", "POST", { id: rid, answers });
     setBusy(false);
-    if (r.status === 400) { setErrors(r.data?.errors ?? {}); return setError("Responda as perguntas obrigatórias (*) antes de enviar."); }
-    if (!r.ok) return setError(r.data?.error ?? "Não foi possível enviar.");
-    setDone(true); load();
+    if (r.status === 400) { setErrors(r.data?.errors ?? {}); setError("Responda as perguntas obrigatórias (*) antes de enviar."); return false; }
+    if (!r.ok) { setError(r.data?.error ?? "Não foi possível enviar."); return false; }
+    window.setTimeout(() => { setDone(true); load(); }, 900);
   }
 
   return (
@@ -48,7 +49,7 @@ export default function Checkin() {
               <p className="muted" style={{ marginTop: 0 }}>Como foi sua semana de treinamento?</p>
               <FieldsForm fields={data.questions} value={answers} onChange={setAnswers} errors={errors} idPrefix="ck" />
               {error && <p className="err">{error}</p>}
-              <button className="btn" disabled={busy} onClick={submit}>Enviar check-in</button>
+              <ProgressButton disabled={busy} onRun={submit}>Enviar check-in</ProgressButton>
               <p className="muted" style={{ marginBottom: 0 }}>{data.disclaimer}</p>
             </div>
           )}

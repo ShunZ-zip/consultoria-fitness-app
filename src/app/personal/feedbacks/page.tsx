@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Shell from "../../../components/Shell";
 import BackLink from "../../../components/BackLink";
 import Skeleton from "../../../components/Skeleton";
+import ExpandingSearch from "../../../components/motion/ExpandingSearch";
+import SlidingTabs from "../../../components/motion/SlidingTabs";
 import { formatDuration, matchesQuery, type FeedbackItem } from "../../../lib/feedback";
 import { api, useMe } from "../../../lib/client";
 
@@ -60,15 +62,12 @@ export default function Feedbacks() {
       <p className="muted">Sessões que os alunos concluíram, com o esforço e o comentário de cada uma. Resolver tira da fila; esse estado é só seu e o aluno não vê.</p>
       {error && <p className="err" role="alert">{error}</p>}{info && <p className="okmsg" role="status">{info}</p>}
 
-      <div role="tablist" aria-label="Estado dos feedbacks" className="pk-tabs">
-        {([["open", "Abertos"], ["resolved", "Resolvidos"]] as [Tab, string][]).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={`pk-tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
-            {l} <span className="pk-n">{counts[k]}</span>
-          </button>
-        ))}
-      </div>
+      <SlidingTabs label="Estado dos feedbacks" value={tab} onChange={setTab}
+        tabs={[{ k: "open", l: "Abertos", n: counts.open }, { k: "resolved", l: "Resolvidos", n: counts.resolved }]} />
       <div className="row" style={{ margin: "8px 0 12px" }}>
-        <input style={{ flex: 1, minWidth: 200 }} type="search" placeholder="Pesquisar por aluno ou treino" aria-label="Pesquisar por aluno ou treino" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} />
+        <div className="xsearch-slot">
+          <ExpandingSearch label="Pesquisar por aluno ou treino" value={q} onChange={(v) => { setQ(v); setShown(PAGE); }} />
+        </div>
         <button type="button" className="btn small" disabled={busy || visible.length === 0} onClick={toggleAll}>
           {tab === "open" ? `Resolver todos (${visible.length})` : `Reabrir todos (${visible.length})`}
         </button>

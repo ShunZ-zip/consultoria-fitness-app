@@ -3,6 +3,7 @@ import BackLink from "../../../components/BackLink";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { MediaItems } from "../../../components/MediaViewer";
 import Skeleton from "../../../components/Skeleton";
+import ExpandingSearch from "../../../components/motion/ExpandingSearch";
 import Shell from "../../../components/Shell";
 import { api, useMe } from "../../../lib/client";
 import type { MediaItem, MediaMode, MediaPref, ResolvedMedia } from "../../../lib/media";
@@ -124,7 +125,7 @@ export default function Biblioteca() {
       </div>
 
       <div className="row" style={{ margin: "12px 0" }}>
-        <input style={{ flex: 1, minWidth: 200 }} placeholder="Buscar por nome, músculo ou equipamento" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
+        <div className="xsearch-slot"><ExpandingSearch label="Buscar por nome, músculo ou equipamento" value={q} onChange={setQ} /></div>
         <select style={{ maxWidth: 200 }} value={filter} onChange={(e) => setFilter(e.target.value as "all" | "own")} aria-label="Origem">
           <option value="all">Oficiais e próprios</option><option value="own">Só os meus</option>
         </select>

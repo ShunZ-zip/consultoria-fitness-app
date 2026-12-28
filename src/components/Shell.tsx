@@ -79,9 +79,11 @@ function ShellView({ me, logout, children, frame = false }: { me: Me | null; log
     };
     place();
     window.addEventListener("resize", place);
-    const t = window.setTimeout(place, 400); // depois das fontes e dos ícones
-    return () => { window.removeEventListener("resize", place); window.clearTimeout(t); };
-  }, [path, me]);
+    // fontes, ícones e selos mudam a largura das abas depois da primeira medida: observa cada uma.
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    navRef.current?.querySelectorAll(".navlink").forEach((a) => ro?.observe(a));
+    return () => { window.removeEventListener("resize", place); ro?.disconnect(); };
+  }, [path, me, unread, fbOpen]);
 
   return (
     <div className="shell-root">

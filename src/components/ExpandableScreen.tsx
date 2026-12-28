@@ -1,4 +1,5 @@
 "use client";
+import Magnetic from "./motion/Magnetic";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // Botão que EXPANDE para tela cheia: o painel nasce do próprio botão (recorte animado do tamanho do botão até a tela),
@@ -25,9 +26,9 @@ export function ExpandableScreen({ children, triggerRadius = "100px", contentRad
 export function ExpandableScreenTrigger({ children, className = "" }: { children: ReactNode; className?: string }) {
   const { show, open, triggerRef } = useScreen();
   return (
-    <button ref={triggerRef} type="button" className={`exs-trigger ${className}`.trim()} onClick={show} aria-haspopup="dialog" aria-expanded={open}>
+    <Magnetic><button ref={triggerRef} type="button" className={`exs-trigger ${className}`.trim()} onClick={show} aria-haspopup="dialog" aria-expanded={open}>
       {children}
-    </button>
+    </button></Magnetic>
   );
 }
 

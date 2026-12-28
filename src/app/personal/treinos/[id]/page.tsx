@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import BackLink from "../../../../components/BackLink";
 import Icon from "../../../../components/Icon";
+import HoldButton from "../../../../components/motion/HoldButton";
 import Shell from "../../../../components/Shell";
 import { api, diffClass, fmtDiff, useMe } from "../../../../lib/client";
 import { prescribedText, SET_TYPE_LABEL, type PrescribedSetView } from "../../../../lib/format";
@@ -105,11 +106,10 @@ export default function Treino() {
                 </>
               )}
               <Link className="btn ghost small" href={`/personal/treinos/novo?copiar=${v.id}&aluno=${v.studentId}`}>Duplicar e editar</Link>
-              {data.logs.length === 0 && <button type="button" className="btn ghost small" onClick={() => {
-                if (window.confirm(`Excluir definitivamente a versão v${v.version} de “${v.name}”?`)) {
-                  act(() => api(`/versions/${id}`, "DELETE"), () => router.replace(`/personal/alunos/${v.studentId}`));
-                }
-              }}><Icon name="trash" />Excluir v{v.version}</button>}
+              {data.logs.length === 0 && <HoldButton question={`Excluir definitivamente a versão v${v.version} de “${v.name}”?`}
+                onConfirm={() => { act(() => api(`/versions/${id}`, "DELETE"), () => router.replace(`/personal/alunos/${v.studentId}`)); }}>
+                <Icon name="trash" />Excluir v{v.version}
+              </HoldButton>}
             </div>
             <div className="row" style={{ marginTop: 12 }}>
               <select style={{ maxWidth: 220 }} aria-label="Duplicar para o aluno" value={target} onChange={(e) => setTarget(e.target.value)}>

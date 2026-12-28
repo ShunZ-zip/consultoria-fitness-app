@@ -5,6 +5,7 @@ import "@fontsource-variable/inter/wght-italic.css";
 import ServiceWorker from "../components/ServiceWorker";
 import Script from "next/script";
 import "./scrollfx.css";
+import "./motion.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

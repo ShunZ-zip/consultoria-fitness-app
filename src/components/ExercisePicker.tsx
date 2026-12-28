@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { api } from "../lib/client";
 import { APP_PRESETS, appPreset, cloneSets, DEFAULT_PRESET_ID, describeSets, type PresetSet } from "../lib/setPresets";
 import Icon from "./Icon";
+import LiquidHeart from "./motion/LiquidHeart";
+import SlidingTabs from "./motion/SlidingTabs";
 
 export interface PickerExercise { id: string; name: string; muscle: string; equipment: string; official: boolean; primaryMuscles: string[]; secondaryMuscles: string[] }
 export interface MyPreset { id: string; name: string; sets: PresetSet[] }
@@ -117,11 +119,8 @@ export default function ExercisePicker({ catalog, favorites, myPresets, added, o
           )}
 
           <input ref={searchRef} className="pk-search" type="search" placeholder="Buscar exercícios…" aria-label="Buscar exercícios" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div role="tablist" aria-label="Origem dos exercícios" className="pk-tabs">
-            {([["fav", "Favoritos"], ["app", "Exercícios do app"], ["mine", "Seus exercícios"]] as [Tab, string][]).map(([k, l]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} className={`pk-tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l} <span className="pk-n">{counts[k]}</span></button>
-            ))}
-          </div>
+          <SlidingTabs label="Origem dos exercícios" value={tab} onChange={setTab}
+            tabs={[{ k: "fav", l: "Favoritos", n: counts.fav }, { k: "app", l: "Exercícios do app", n: counts.app }, { k: "mine", l: "Seus exercícios", n: counts.mine }]} />
           <div className="pk-filters">
             <select aria-label="Grupo muscular" value={muscle} onChange={(e) => setMuscle(e.target.value)}><option value="">Grupos musculares</option>{muscles.map((m) => <option key={m}>{m}</option>)}</select>
             <select aria-label="Equipamento" value={equip} onChange={(e) => setEquip(e.target.value)}><option value="">Equipamentos</option>{equipments.map((m) => <option key={m}>{m}</option>)}</select>
@@ -143,7 +142,7 @@ export default function ExercisePicker({ catalog, favorites, myPresets, added, o
                       <div className="pk-tags"><span className="tag">{c.muscle}</span><span className="tag">{c.equipment}</span>{!c.official && <span className="tag">Próprio</span>}</div>
                       {c.secondaryMuscles.length > 0 && <div className="muted" style={{ fontSize: 12 }}>Secundários: {c.secondaryMuscles.join(", ")}</div>}
                     </div>
-                    <button type="button" className={`pk-star${fav ? " on" : ""}`} aria-pressed={fav} aria-label={`${fav ? "Remover dos favoritos" : "Favoritar"}: ${c.name}`} onClick={() => onToggleFavorite(c.id)}>{fav ? "★" : "☆"}</button>
+                    <button type="button" className={`pk-star${fav ? " on" : ""}`} aria-pressed={fav} aria-label={`${fav ? "Remover dos favoritos" : "Favoritar"}: ${c.name}`} onClick={() => onToggleFavorite(c.id)}><LiquidHeart filled={fav} /></button>
                   </div>
                   <div className="pk-actions">
                     <button type="button" className="btn ghost small" disabled={full} onClick={() => add(c, null, "")}>+ Adicionar</button>
@@ -158,7 +157,7 @@ export default function ExercisePicker({ catalog, favorites, myPresets, added, o
               );
             })}
           </ul>
-          {shown.length === 0 && <p className="muted">{tab === "fav" ? "Nenhum favorito ainda. Toque na estrela de um exercício." : tab === "mine" ? "Você ainda não criou exercícios próprios." : "Nenhum exercício encontrado."}</p>}
+          {shown.length === 0 && <p className="muted">{tab === "fav" ? "Nenhum favorito ainda. Toque no coração de um exercício." : tab === "mine" ? "Você ainda não criou exercícios próprios." : "Nenhum exercício encontrado."}</p>}
         </div>
 
         <button type="button" className="pk-bar" aria-expanded={drawer} onClick={() => setDrawer(true)}>

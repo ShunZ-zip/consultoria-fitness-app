@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/client";
 import { periodText, subtitle, VISIBILITY_LABEL, workoutLabel, WORKOUT_LABEL_NAMES, type RoutineStatus } from "../lib/routine";
 import Icon from "./Icon";
+import PopMenu from "./motion/PopMenu";
+import SlidingTabs from "./motion/SlidingTabs";
+import Skeleton from "./Skeleton";
 import RoutineDialog, { type RoutineData } from "./RoutineDialog";
 
 export interface RoutineItem extends RoutineData {
@@ -49,12 +52,8 @@ export default function RoutinesSection({ studentId, workouts, onMove, onChanged
       </div>
       <p className="muted">Uma rotina reúne os treinos de um período e leva as orientações gerais. O aluno só vê rotinas ativas e dentro da regra de visibilidade. Excluir apenas oculta: treinos e registros ficam guardados.</p>
       {error && <p className="err" role="alert">{error}</p>}{info && <p className="okmsg" role="status">{info}</p>}
-      <div role="tablist" aria-label="Estado das rotinas" className="pk-tabs">
-        {TABS.map((t) => (
-          <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} className={`pk-tab${tab === t.k ? " on" : ""}`} onClick={() => setTab(t.k)}>{t.l} <span className="pk-n">{count(t.k)}</span></button>
-        ))}
-      </div>
-      {list === null ? <p className="muted">Carregando…</p> : shown.length === 0 ? (
+      <SlidingTabs label="Estado das rotinas" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, n: count(t.k) }))} />
+      {list === null ? <Skeleton lines={2} /> : shown.length === 0 ? (
         <p className="muted">{tab === "active" ? "Nenhuma rotina ativa. Treinos sem rotina continuam visíveis para o aluno." : tab === "archived" ? "Nenhuma rotina arquivada." : "Nenhuma rotina excluída."}</p>
       ) : (
         <ul className="fb-list">
@@ -72,17 +71,14 @@ export default function RoutinesSection({ studentId, workouts, onMove, onChanged
               {subtitle(r.goal, r.level) && <div className="muted">{subtitle(r.goal, r.level)}</div>}
               <div className="muted">{periodText(r.startsOn, r.endsOn)}{r.hiddenText ? ` · ${r.hiddenText}` : ""}</div>
               {r.notes && <details className="rt-notes"><summary>Orientações gerais</summary><p>{r.notes}</p></details>}
-              <details className="rt-notes">
-                <summary>Ações da rotina</summary>
-                <div className="row" style={{ marginTop: 10 }}>
-                <button type="button" className="btn ghost small" onClick={() => setDialog(r)}>Editar</button>
-                {tab === "active" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "archived", `Rotina “${r.name}” arquivada; o aluno deixou de vê-la.`)}>Arquivar</button>}
-                {tab !== "active" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "active", `Rotina “${r.name}” restaurada.`)}>Restaurar</button>}
-                {tab !== "deleted" && <button type="button" className="btn ghost small" onClick={() => setStatus(r, "deleted", `Rotina “${r.name}” excluída (oculta). Os treinos e registros continuam guardados.`)}>
-                  <Icon name="trash" />Excluir
-                </button>}
-                </div>
-              </details>
+              <div style={{ marginTop: 8 }}>
+                <PopMenu label={`Ações da rotina ${r.name}`} text="Ações da rotina" items={[
+                  { label: "Editar", onSelect: () => setDialog(r) },
+                  ...(tab === "active" ? [{ label: "Arquivar", onSelect: () => { setStatus(r, "archived", `Rotina “${r.name}” arquivada; o aluno deixou de vê-la.`); } }] : []),
+                  ...(tab !== "active" ? [{ label: "Restaurar", onSelect: () => { setStatus(r, "active", `Rotina “${r.name}” restaurada.`); } }] : []),
+                  ...(tab !== "deleted" ? [{ label: "Excluir", icon: <Icon name="trash" />, onSelect: () => { setStatus(r, "deleted", `Rotina “${r.name}” excluída (oculta). Os treinos e registros continuam guardados.`); } }] : []),
+                ]} />
+              </div>
               {expanded && <div id={`routine-${r.id}`} className="rt-detail">
                 <p className="muted">Tipo {WORKOUT_LABEL_NAMES[r.workoutLabel ?? "none"]} · Visibilidade {VISIBILITY_LABEL[r.visibility]} · Arquivamento automático {r.autoArchive ? "sim" : "não"}</p>
                 <div className="row">

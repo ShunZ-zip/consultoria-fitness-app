@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/client";
 import { KIND_LABEL, type Evidence, type Proposal, type SuggestionKind } from "../lib/suggestions";
 import Icon from "./Icon";
+import ProgressButton from "./motion/ProgressButton";
 
 interface Sug { id: string; kind: SuggestionKind; status: "pending" | "approved" | "rejected"; title: string; rationale: string; evidence: Evidence; proposal: Proposal | null; resultVersionId: string | null }
 interface Gen { created: number; noPublishedWorkout: boolean; versions: { versionId: string; programName: string; insufficient: { have: number; need: number; message: string } | null }[] }
@@ -24,7 +25,7 @@ export default function StudentSuggestions({ studentId }: { studentId: string })
     setBusy(true); setError(""); setInfo({ text: "" });
     const r = await api(`/students/${studentId}/suggestions/generate`, "POST");
     setBusy(false);
-    if (!r.ok) return setError(r.data?.error ?? "Não foi possível analisar.");
+    if (!r.ok) { setError(r.data?.error ?? "Não foi possível analisar."); return false; }
     setGen(r.data);
     setInfo({ text: r.data.created ? `${r.data.created} nova(s) sugestão(ões).` : "Análise concluída: nenhuma sugestão nova." });
     load();
@@ -44,7 +45,7 @@ export default function StudentSuggestions({ studentId }: { studentId: string })
       <h2 id="sug-title">Sugestões</h2>
       <div className="card">
         <p className="muted" style={{ marginTop: 0 }}><span className="tag">Por regras</span> Sugestão automática por regras: você decide. A prescrição só muda se você aprovar, e a aprovação cria apenas um rascunho. Evolução de carga isolada não representa necessariamente hipertrofia. Nenhum dado sai do servidor.</p>
-        <button className="btn small" onClick={generate} disabled={busy}><Icon name="sparkle" />{busy ? "Analisando…" : "Analisar registros"}</button>
+        <ProgressButton className="btn small" onRun={generate} disabled={busy} busyLabel="Analisando…"><Icon name="sparkle" />Analisar registros</ProgressButton>
         {error && <p className="err" role="alert">{error}</p>}
         {info.text && <p className="okmsg" role="status">{info.text} {info.draft && <Link href={`/personal/treinos/${info.draft}`}>Abrir rascunho</Link>}</p>}
         {gen?.noPublishedWorkout && <p className="muted">Este aluno ainda não tem treino publicado: não há o que analisar.</p>}

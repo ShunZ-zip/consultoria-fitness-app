@@ -4,6 +4,7 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/inter/wght-italic.css";
 import "./app/scrollfx.css";
 import "./app/globals.css";
+import "./app/motion.css";
 import { ShellFrame } from "./components/Shell";
 import Link from "./site-link";
 import { RouteParams, useLocation } from "./site-navigation";

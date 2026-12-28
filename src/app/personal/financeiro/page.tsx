@@ -1,4 +1,5 @@
 "use client";
+import ProgressButton from "../../../components/motion/ProgressButton";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icon from "../../../components/Icon";
@@ -44,8 +45,8 @@ export default function Financeiro() {
   async function run(fn: () => Promise<{ ok: boolean; data: any }>, ok: string) {
     setError(""); setMsg("");
     const r = await fn();
-    if (!r.ok) return setError(r.data?.issues?.[0]?.message ?? r.data?.error ?? "Não foi possível concluir. Confira os campos.");
-    setMsg(ok); load();
+    if (!r.ok) { setError(r.data?.issues?.[0]?.message ?? r.data?.error ?? "Não foi possível concluir. Confira os campos."); return false; }
+    setMsg(ok); load(); return true;
   }
   const submit = (e: FormEvent, fn: () => Promise<{ ok: boolean; data: any }>, ok: string) => { e.preventDefault(); void run(fn, ok); };
 
@@ -91,7 +92,7 @@ export default function Financeiro() {
         <select aria-label="Filtrar por status" style={{ maxWidth: 200 }} value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">Todos os status</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <button className="btn small" onClick={() => run(() => api("/billing/cycle", "POST"), "Cobranças do mês geradas (uma por contrato) e atrasos atualizados.")}><Icon name="refresh" />Gerar cobranças do mês</button>
+        <ProgressButton className="btn small" busyLabel="Gerando…" onRun={() => run(() => api("/billing/cycle", "POST"), "Cobranças do mês geradas (uma por contrato) e atrasos atualizados.")}><Icon name="refresh" />Gerar cobranças do mês</ProgressButton>
       </div>
       <div className="card" style={{ padding: 0 }}>
         <table>

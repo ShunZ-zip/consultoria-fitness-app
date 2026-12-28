@@ -1,5 +1,6 @@
 "use client";
 import type { Answers, Field } from "../lib/assessment";
+import RangeBubble from "./motion/RangeBubble";
 
 /** Formulário gerado a partir dos campos (avaliações e check-ins). Escala = controle deslizante, como no protótipo. */
 export default function FieldsForm({ fields, value, onChange, errors = {}, idPrefix = "f" }: {
@@ -22,10 +23,9 @@ export default function FieldsForm({ fields, value, onChange, errors = {}, idPre
                 onChange={(e) => { const t = e.target.value.replace(",", "."); set(f.id, t.trim() === "" ? null : Number.isNaN(Number(t)) ? (v as number | null) ?? null : Number(t)); }} />
             )}
             {f.type === "scale" && (
-              <div className="row" style={{ gap: 12 }}>
-                <input id={id} type="range" min={f.min ?? 0} max={f.max ?? 10} step={1} value={typeof v === "number" ? v : Math.round(((f.min ?? 0) + (f.max ?? 10)) / 2)}
-                  onChange={(e) => set(f.id, Number(e.target.value))} style={{ flex: 1, accentColor: "#2AC38B", padding: 0 }} aria-valuetext={typeof v === "number" ? String(v) : "não respondido"} />
-                <b style={{ minWidth: 70, textAlign: "right" }}>{typeof v === "number" ? `${v}/${f.max ?? 10}` : "—"}</b>
+              <div className="row" style={{ gap: 12, alignItems: "flex-end" }}>
+                <RangeBubble id={id} min={f.min ?? 0} max={f.max ?? 10} value={typeof v === "number" ? v : null} onChange={(n) => set(f.id, n)} />
+                <b style={{ minWidth: 56, textAlign: "right", paddingBottom: 12 }}>{typeof v === "number" ? `${v}/${f.max ?? 10}` : "—"}</b>
               </div>
             )}
             {f.type === "yesno" && (

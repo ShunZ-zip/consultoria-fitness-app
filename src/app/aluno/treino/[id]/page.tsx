@@ -1,4 +1,5 @@
 "use client";
+import Magnetic from "../../../../components/motion/Magnetic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -356,7 +357,7 @@ export default function Registro() {
           <p className="muted">{viewing ? "Toque em Iniciar treino para editar a carga usada e registrar as séries." : "Informe a carga que você usou em cada série e toque em Salvar."}</p>
           {viewing && (
             <section className="run-banner" aria-label="Modo visualização">
-              <button type="button" className="btn big" onClick={startWorkout}><Icon name="play" />Iniciar treino</button>
+              <Magnetic><button type="button" className="btn big" onClick={startWorkout}><Icon name="play" />Iniciar treino</button></Magnetic>
               <p>Você está no “modo visualização”. Toque em <b>Iniciar treino</b> para começar a registrar.</p>
             </section>
           )}
