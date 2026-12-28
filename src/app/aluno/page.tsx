@@ -16,9 +16,8 @@ function WorkoutCard({ v, label }: { v: Version; label?: string | null }) {
         <div>
           {label && <div className="muted">{label}</div>}
           <b>{v.name}</b>
-          <div className="muted">Publicado em {new Date(v.publishedAt).toLocaleDateString("pt-BR")}</div>
         </div>
-        <span className="tag pub">{v.logCount > 0 ? `${v.logCount} registro(s)` : "Registrar"}</span>
+        <span className="tag pub">{v.logCount > 0 ? "Abrir" : "Começar"}</span>
       </div>
     </Link>
   );
@@ -43,16 +42,19 @@ export default function Aluno() {
   return (
     <Shell me={me} logout={logout}>
       <h1>Meus treinos</h1>
-      <EngagementPanel path="/me/engagement" who="aluno" />
+      {current.length > 0 && <p className="muted">Toque em um treino para começar.</p>}
       {list && list.length === 0 && <p className="muted">Seu personal ainda não publicou nenhum treino.</p>}
       {routines.map((r) => {
         const ws = byRoutine(r.id);
         return (
           <section key={r.id} className="rt-group" aria-labelledby={`rt-${r.id}`}>
             <h2 id={`rt-${r.id}`} style={{ marginBottom: 2 }}>{r.name}</h2>
-            <div className="muted">{[subtitle(r.goal, r.level), periodText(r.startsOn, r.endsOn)].filter((x) => x && x !== "Sem período").join(" · ")}</div>
-            {r.notes && <details className="card rt-notes"><summary>Orientações gerais</summary><p>{r.notes}</p></details>}
             {ws.length === 0 ? <p className="muted">Nenhum treino publicado nesta rotina ainda.</p> : ws.map((v, i) => <WorkoutCard key={v.id} v={v} label={workoutLabel(r.workoutLabel, i)} />)}
+            {/* objetivo, período e orientações ficam recolhidos, depois dos treinos */}
+            {(() => {
+              const about = [subtitle(r.goal, r.level), periodText(r.startsOn, r.endsOn)].filter((x) => x && x !== "Sem período").join(" · ");
+              return (about || r.notes) ? <details className="card rt-notes"><summary>Sobre este plano</summary>{about && <p className="muted">{about}</p>}{r.notes && <p>{r.notes}</p>}</details> : null;
+            })()}
           </section>
         );
       })}
@@ -63,8 +65,8 @@ export default function Aluno() {
         </section>
       )}
       {list && list.some((v) => !v.isCurrent) && (
-        <>
-          <h2>Treinos anteriores</h2>
+        <details className="rt-old">
+          <summary>Treinos anteriores</summary>
           {list.filter((v) => !v.isCurrent).map((v) => (
             <Link key={v.id} href={`/aluno/treino/${v.id}`} style={{ textDecoration: "none", color: "inherit" }}>
               <div className="card row between">
@@ -73,8 +75,9 @@ export default function Aluno() {
               </div>
             </Link>
           ))}
-        </>
+        </details>
       )}
+      <EngagementPanel path="/me/engagement" who="aluno" />
     </Shell>
   );
 }

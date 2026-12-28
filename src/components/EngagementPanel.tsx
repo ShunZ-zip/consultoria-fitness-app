@@ -39,6 +39,16 @@ export default function EngagementPanel({ path, who }: { path: string; who: "alu
   if (error) return <p className="muted">Não foi possível carregar a frequência agora.</p>;
   if (!data) return <div className="card" aria-busy="true"><p className="muted" style={{ margin: 0 }}>Carregando frequência…</p></div>;
   const perWeek = data.avgPerWeek == null ? "—" : `${String(data.avgPerWeek).replace(".", ",")}× por semana`;
+  const stats = (
+    <>
+      <dl className="eng-stats">
+          <div><dt>Último treino</dt><dd>{data.totalSessions ? sinceText(data.daysSinceLast) : "ainda não treinou"}</dd></div>
+          <div><dt>Frequência média</dt><dd>{perWeek}</dd></div>
+          {who === "personal" && <div><dt>Sessões concluídas</dt><dd>{data.totalSessions}</dd></div>}
+        </dl>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>A média considera os últimos 28 dias. {who === "personal" ? "Engajado: último treino há até 4 dias; atenção: de 5 a 9; parado: 10 ou mais." : "Conta só os treinos que você concluiu."}</p>
+    </>
+  );
   return (
     <section className="card" aria-labelledby="eng-h" data-testid="engagement">
       <div className="row between">
@@ -47,12 +57,10 @@ export default function EngagementPanel({ path, who }: { path: string; who: "alu
       </div>
       <WeekStrip week={data.week} />
       <p style={{ margin: "10px 0 0", fontWeight: 600 }}>{weekSummaryText(data.daysTrainedThisWeek)}{data.plannedPerWeek ? ` (meta: ${data.plannedPerWeek}×)` : ""}.</p>
-      <dl className="eng-stats">
-        <div><dt>Último treino</dt><dd>{data.totalSessions ? sinceText(data.daysSinceLast) : "ainda não treinou"}</dd></div>
-        <div><dt>Frequência média</dt><dd>{perWeek}</dd></div>
-        {who === "personal" && <div><dt>Sessões concluídas</dt><dd>{data.totalSessions}</dd></div>}
-      </dl>
-      <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>A média considera os últimos 28 dias. {who === "personal" ? "Engajado: último treino há até 4 dias; atenção: de 5 a 9; parado: 10 ou mais." : "Conta só os treinos que você concluiu."}</p>
+      {/* o aluno vê só a semana; os números ficam recolhidos para não encher a tela de quem está chegando */}
+      {who === "aluno"
+        ? <details className="eng-more"><summary>Ver mais</summary>{stats}</details>
+        : stats}
     </section>
   );
 }

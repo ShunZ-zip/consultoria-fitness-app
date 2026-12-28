@@ -620,3 +620,7 @@ a.who-name:hover { text-decoration: underline; text-decoration-color: var(--v); 
 /* no escuro a sombra quase não aparece: o que flutua fica um tom mais claro, com luz na borda de cima */
 html[data-theme="dark"] .pk-dialog, html[data-theme="dark"] .pk-drawer, html[data-theme="dark"] .ptr {
   background-image: linear-gradient(var(--panel), var(--panel)); box-shadow: inset 0 1px 0 rgba(230, 234, 237, .14), 0 24px 60px var(--shadow); }
+
+/* Tela do aluno: detalhes recolhidos. */
+.rt-old { margin: 16px 0; }
+.rt-old > summary, .eng-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; }
