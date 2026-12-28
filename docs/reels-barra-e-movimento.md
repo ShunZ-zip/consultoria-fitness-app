@@ -26,5 +26,6 @@ Celular de verdade (teclado aberto, área segura) e a animação dos diálogos n
 - **Já valiam:** raio concêntrico (barra) e bordas com transparência.
 - **Ficaram de fora:** paleta e gradiente em OKLCH (a marca tem 4 cores fixas) e multiply em foto de produto (não há foto com fundo branco).
 
-## Visto e não corrigido
-Na evolução do aluno, em 375 px, os balões de recorde do gráfico se sobrepõem.
+## Corrigido depois
+- Gráfico: os balões de recorde se sobrepunham; agora aparece um por vez (o recorde mais recente ou o ponto tocado).
+- Pilha de avisos: fechar passou a animar como abrir.
