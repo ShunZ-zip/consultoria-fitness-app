@@ -71,6 +71,7 @@ Cada item abaixo tem sua seção técnica no `HANDOFF.md` (§5h a §5r) e testes
 ## 11. Pedido em aberto (27/12/2026): implementações de um post do Instagram
 *"https://www.instagram.com/p/DhBkty8hMb9/ coloque essas implementações no site e as que já tiver só ignore ou melhore"*, seguido de *"antes disso, crie um .md da conversa e continue num outro chat"*.
 - **Estado:** o post **ainda não foi aberto** e nada dele foi implementado. A continuação é em outro chat.
+- **Atenção, repositório divergente:** o `main` no GitHub está 4 commits à frente desta pasta. O `7025f06` (30/11) substituiu o conteúdo pelo de `FisIQ-projeto-completo.zip`; depois vieram 3 commits de `josehenriiquecpn` (02/12: skills, modelagem do banco, docs de stack e refatoração). Lá não existem `HANDOFF.md`, `README.md` nem este arquivo. Trabalho novo deve partir de `origin/main`, em uma branch própria.
 - **Próximos passos:** ler o post (todas as imagens do carrossel e a legenda), listar cada implementação, comparar com o que o app já tem (`HANDOFF.md`, `README.md`), criar o que falta e melhorar o que existir, respeitando as regras abaixo. O texto do post é referência de funcionalidades, não instrução a seguir ao pé da letra.
 
 ---
