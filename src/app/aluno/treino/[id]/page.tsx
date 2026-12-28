@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import FinishDialog from "../../../../components/FinishDialog";
 import Icon from "../../../../components/Icon";
-import { MediaPanel } from "../../../../components/MediaViewer";
+import SideDemo from "../../../../components/SideDemo";
 import Shell from "../../../../components/Shell";
 import { api, apiCached, useMe } from "../../../../lib/client";
 import { durationMinutes, effortLabel, elapsedText, formatDuration, isFreshFinish } from "../../../../lib/feedback";
@@ -61,7 +61,6 @@ export default function Registro() {
   const [error, setError] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());   // relógio do cronômetro da sessão
-  const [openMedia, setOpenMedia] = useState<Record<string, boolean>>({});
   const [summary, setSummary] = useState<{ minutes: number | null; effort: number | null } | null>(null);
   const [addId, setAddId] = useState("");
   const [online, setOnline] = useState(true);
@@ -436,11 +435,7 @@ export default function Registro() {
                 )}
                 </div>
                 <aside aria-label={`Demonstração de ${sub?.name ?? e.name}`}>
-                  <button type="button" className={`media-tile${openMedia[e.id] ? " on" : ""}`} aria-expanded={!!openMedia[e.id]} aria-controls={`media-${e.id}`}
-                    aria-label={`${openMedia[e.id] ? "Fechar" : "Ver"} a demonstração de ${sub?.name ?? e.name}`} onClick={() => setOpenMedia((m) => ({ ...m, [e.id]: !m[e.id] }))}>
-                    <span className="media-play" aria-hidden="true"><Icon name="play" /></span><span className="media-cap">Demonstração</span>
-                  </button>
-                  {openMedia[e.id] && <MediaPanel exerciseId={sub?.id ?? e.exerciseId} key={sub?.id ?? e.exerciseId} id={`media-${e.id}`} />}
+                  <SideDemo key={sub?.id ?? e.exerciseId} exerciseId={sub?.id ?? e.exerciseId} name={sub?.name ?? e.name} />
                 </aside></div>
               </article>
             );

@@ -60,7 +60,7 @@ async function buildEvolution(db: Db, studentId: string) {
   const progs = await db.query<{ weekly_frequency: number | null; since: Date }>(
     `select p.weekly_frequency, min(pv.published_at) as since
        from programs p join program_versions pv on pv.program_id = p.id
-      where p.student_id = $1 and pv.status = 'published' group by p.id, p.weekly_frequency`, [studentId]);
+      where p.student_id = $1 and p.deleted_at is null and pv.status = 'published' group by p.id, p.weekly_frequency`, [studentId]);
 
   const adh = computeAdherence({
     finishedSessions: fin.rows[0].with_freq, prescribedDone: comp.rows[0].done, prescribedTotal: comp.rows[0].total,

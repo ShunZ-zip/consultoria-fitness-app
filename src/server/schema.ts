@@ -560,6 +560,10 @@ alter table version_exercises add column if not exists combination_id uuid;
 alter table workout_logs add column if not exists completed_exercises uuid[] not null default '{}';
 `;
 
+export const MIGRATION_18_SQL = `
+alter table programs add column if not exists deleted_at timestamptz;
+`;
+
 // Catálogo oficial inicial (nomes e músculos provisórios; vídeos de referência em src/lib/referenceVideos.ts).
 // Taxonomia muscular PROVISÓRIA: o documento deixa a taxonomia e a ponderação para validação.
 export interface OfficialExercise { name: string; equipment: string; primary: string[]; secondary: string[] }

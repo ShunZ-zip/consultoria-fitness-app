@@ -23,7 +23,7 @@ export default function Home() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    api<Me>("/me").then((r) => { if (r.ok) router.replace(r.data.role === "trainer" ? "/personal" : "/aluno"); else setReady(true); }).catch(() => setReady(true));
+    api<Me>("/me").then((r) => { if (r.ok) router.replace(r.data.role === "trainer" ? "/personal" : "/aluno/consultorias"); else setReady(true); }).catch(() => setReady(true));
   }, [router]);
 
   if (!ready) return <p className="muted" role="status" style={{ padding: 24 }}>Carregando…</p>;

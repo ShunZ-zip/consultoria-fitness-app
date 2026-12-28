@@ -65,6 +65,18 @@ export const me = route(async (ctx) => {
   return json({ id: a.userId, name: a.name, email: a.email, role: a.role, consultancyName: rows[0]?.name });
 });
 
+/** Consultorias da própria conta (hoje cada conta pertence a uma só). */
+export const myConsultancies = route(async (ctx) => {
+  const a = await requireActor(ctx);
+  const { rows } = await ctx.db.query(
+    `select c.id, c.name,
+            (select u.name from memberships t join users u on u.id = t.user_id
+              where t.consultancy_id = c.id and t.role = 'trainer' limit 1) as "trainerName"
+       from memberships m join consultancies c on c.id = m.consultancy_id
+      where m.user_id = $1 order by c.name`, [a.userId]);
+  return json(rows);
+});
+
 // -------------------------------------------------------------------- Convites
 
 type InviteRow = { id: string; consultancy_id: string; student_name: string; consultancy_name: string };
@@ -214,7 +226,9 @@ export async function loadVersion(db: Db, actor: Actor, versionId: string): Prom
                  pv.version = (select max(x.version) from program_versions x
                                 where x.program_id = pv.program_id and x.status = 'published')
                  or coalesce((select (sp.perms->>'viewHistory')::boolean from student_permissions sp where sp.student_id = $4), true)
-                 or exists (select 1 from workout_logs wl where wl.version_id = pv.id and wl.student_id = $4))) )`,
+                 or exists (select 1 from workout_logs wl where wl.version_id = pv.id and wl.student_id = $4))
+               -- treino excluído só continua abrindo para quem já registrou nele
+               and (p.deleted_at is null or exists (select 1 from workout_logs wd where wd.version_id = pv.id and wd.student_id = $4))) )`,
     [versionId, actor.role, actor.consultancyId, actor.userId],
   );
   if (!rows[0]) notFound();
@@ -425,25 +439,53 @@ async function clearVersionContent(tx: Q, id: string) {
   await tx.query("delete from version_exercises where version_id = $1", [id]);
 }
 
+/**
+ * "Editar treino" já lançado. Sem registros, altera a própria versão. Se o aluno já treinou nela, a versão antiga
+ * fica guardada (é o histórico do que foi feito) e o conteúdo novo é publicado como a versão seguinte, num passo só.
+ */
 export const updatePublishedVersion = route(async (ctx) => {
   const a = await requireActor(ctx, "trainer");
   const v = await loadVersion(ctx.db, a, ctx.params.id);
   if (!v.is_current) throw new HttpError(409, "Edite o treino publicado atual.");
   const input = await body(ctx, z.object({ name, weeklyFrequency, exercises: exercisesInput }));
   const names = await resolveNames(ctx.db, a, input.exercises);
-  await ctx.db.transaction(async (tx) => {
+  const id = await ctx.db.transaction(async (tx) => {
     await tx.query("select id from programs where id = $1 for update", [v.program_id]);
-    await lockUnusedVersion(tx, v.id);
     const latest = await tx.query(
-      "select id from program_versions where program_id = $1 and status = 'published' order by version desc limit 1",
+      "select id, version from program_versions where program_id = $1 and status = 'published' order by version desc limit 1",
       [v.program_id]);
-    if ((latest.rows[0] as { id: string } | undefined)?.id !== v.id) throw new HttpError(409, "O treino atual mudou. Recarregue a página.");
-    await clearVersionContent(tx, v.id);
-    await writeContent(tx, v.id, input.exercises, names);
+    const current = latest.rows[0] as { id: string; version: number } | undefined;
+    if (current?.id !== v.id) throw new HttpError(409, "O treino atual mudou. Recarregue a página.");
+    await tx.query("select id from program_versions where id = $1 for update", [v.id]);
+    const used = (await tx.query("select 1 from workout_logs where version_id = $1 limit 1", [v.id])).rows.length > 0;
+    let target = v.id;
+    if (used) {
+      target = uid();
+      const next = current.version + 1;
+      // um rascunho pendente passa para o número seguinte, sem perder o conteúdo
+      await tx.query("update program_versions set version = $2 where program_id = $1 and status = 'draft'", [v.program_id, next + 1]);
+      await tx.query("insert into program_versions (id, program_id, version, based_on) values ($1,$2,$3,$4)", [target, v.program_id, next, v.id]);
+      await writeContent(tx, target, input.exercises, names);
+      await tx.query("update program_versions set status = 'published', published_at = now() where id = $1", [target]);
+    } else {
+      await tx.query("select set_config('fisiq.edit_version', $1, true)", [v.id]);
+      await clearVersionContent(tx, v.id);
+      await writeContent(tx, v.id, input.exercises, names);
+    }
     await tx.query("update programs set name = $2, weekly_frequency = $3 where id = $1", [v.program_id, input.name, input.weeklyFrequency ?? null]);
-    await audit(tx, a, "version.edit", { versionId: v.id, programId: v.program_id, version: v.version });
+    await audit(tx, a, "version.edit", { versionId: target, programId: v.program_id });
+    return target;
   });
-  return json({ id: v.id, status: "published" });
+  return json({ id, status: "published" });
+});
+
+/** Tira o treino da rotina e das listas. Versões e registros continuam guardados (como na rotina excluída). */
+export const removeWorkout = route(async (ctx) => {
+  const a = await requireActor(ctx, "trainer");
+  const v = await loadVersion(ctx.db, a, ctx.params.id);
+  await ctx.db.query("update programs set deleted_at = now() where id = $1", [v.program_id]);
+  await audit(ctx.db, a, "workout.delete", { programId: v.program_id });
+  return json({ studentId: v.student_id });
 });
 
 export const deleteVersion = route(async (ctx) => {
@@ -525,11 +567,15 @@ export const listVersions = route(async (ctx) => {
             (pv.status = 'published' and pv.version = (select max(x.version) from program_versions x
                where x.program_id = pv.program_id and x.status = 'published')) as "isCurrent",
             (select count(*)::int from workout_logs l where l.version_id = pv.id
-               and ($1 = 'trainer' or l.student_id = $3)) as "logCount"
+               and ($1 = 'trainer' or l.student_id = $3)) as "logCount",
+            (select count(*)::int from workout_logs l join program_versions x on x.id = l.version_id
+              where x.program_id = p.id and l.finished_at is not null) as "runs",
+            (select max(l.started_at) from workout_logs l join program_versions x on x.id = l.version_id
+              where x.program_id = p.id and l.finished_at is not null) as "lastRunAt"
        from program_versions pv
        join programs p on p.id = pv.program_id
        join users u on u.id = p.student_id
-      where ( ($1 = 'trainer' and p.consultancy_id = $2)
+      where p.deleted_at is null and ( ($1 = 'trainer' and p.consultancy_id = $2)
            or ($1 = 'student' and p.student_id = $3 and pv.status = 'published'
                and ( pv.version = (select max(x.version) from program_versions x
                                     where x.program_id = pv.program_id and x.status = 'published')

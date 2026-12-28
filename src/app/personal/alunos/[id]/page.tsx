@@ -10,12 +10,13 @@ import StudentSuggestions from "../../../../components/StudentSuggestions";
 import EvolutionPanel, { type EvolutionData } from "../../../../components/EvolutionPanel";
 import EngagementPanel from "../../../../components/EngagementPanel";
 import StudentInfoCard from "../../../../components/StudentInfoCard";
-import RoutinesSection from "../../../../components/RoutinesSection";
+import RoutinesSection, { runsText } from "../../../../components/RoutinesSection";
+import WorkoutMenu from "../../../../components/WorkoutMenu";
 import { api, useMe } from "../../../../lib/client";
 import { PERMISSIONS, type Permissions } from "../../../../lib/permissions";
 
 interface Student { id: string; name: string; email: string }
-interface Version { id: string; programId: string; name: string; status: "draft" | "published"; studentId: string; version: number; isCurrent: boolean; logCount: number; routineId: string | null; routineName: string | null }
+interface Version { id: string; programId: string; name: string; status: "draft" | "published"; studentId: string; version: number; isCurrent: boolean; logCount: number; routineId: string | null; routineName: string | null; runs?: number; lastRunAt?: string | null }
 interface RoutineOpt { id: string; name: string; status: string }
 
 export default function PerfilAluno() {
@@ -71,6 +72,8 @@ export default function PerfilAluno() {
   }
 
   const enabled = perms ? Object.values(perms).filter(Boolean).length : 0;
+  // Um por treino: a versão atual, ou o rascunho quando ainda não foi publicado.
+  const workouts = versions.filter((v) => v.isCurrent || (v.status === "draft" && !versions.some((w) => w.programId === v.programId && w.isCurrent)));
   return (
     <Shell me={me} logout={logout}>
       <BackLink />
@@ -113,21 +116,20 @@ export default function PerfilAluno() {
           <RoutinesSection studentId={student.id} workouts={versions} onMove={moveProgram} onChanged={load} />
 
           <h2>Treinos</h2>
-          {versions.length === 0 && <p className="muted">Nenhum treino ainda.</p>}
-          {versions.map((v, idx) => {
-            const programOrder = [...new Set(versions.map((x) => x.programId))];
-            const first = versions.findIndex((x) => x.programId === v.programId) === idx;   // setas só na 1ª linha de cada treino
+          {workouts.length === 0 && <p className="muted">Nenhum treino ainda.</p>}
+          {workouts.map((v) => {
+            const programOrder = workouts.map((x) => x.programId);
             const pos = programOrder.indexOf(v.programId);
             return (
             <div className="card row between" key={v.id}>
               <span className="row" style={{ gap: 6 }}>
-                {programOrder.length > 1 && (first ? (
+                {programOrder.length > 1 && (
                   <span className="row" style={{ gap: 4 }}>
                     <button type="button" className="btn ghost small" aria-label={`Subir o treino ${v.name}`} disabled={pos === 0} onClick={() => moveProgram(v.programId, -1)}>↑</button>
                     <button type="button" className="btn ghost small" aria-label={`Descer o treino ${v.name}`} disabled={pos === programOrder.length - 1} onClick={() => moveProgram(v.programId, 1)}>↓</button>
                   </span>
-                ) : <span style={{ width: 94 }} aria-hidden="true" />)}
-                <span><Link href={`/personal/treinos/${v.id}`}>{v.name}</Link> <span className="muted">v{v.version}</span></span>
+                )}
+                <span><Link href={`/personal/treinos/${v.id}`}>{v.name}</Link><span className="muted" style={{ display: "block" }}>{v.status === "draft" ? "Rascunho" : runsText(v)}</span></span>
               </span>
               <span className="row">
                 {routines.length > 0 && (
@@ -136,8 +138,7 @@ export default function PerfilAluno() {
                     {routines.map((r) => <option key={r.id} value={r.id}>{r.name}{r.status !== "active" ? " (arquivada)" : ""}</option>)}
                   </select>
                 )}
-                <span className={`tag ${v.status === "published" && v.isCurrent ? "pub" : ""}`}>{v.status === "draft" ? "Rascunho" : v.isCurrent ? "Publicado" : "Anterior"}</span>
-                {v.status === "published" && <span className="muted">{v.logCount} registro(s)</span>}
+                <WorkoutMenu id={v.id} name={v.name} onDeleted={load} />
               </span>
             </div>
             );

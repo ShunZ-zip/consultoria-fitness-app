@@ -44,7 +44,7 @@ async function buildInput(db: Db, a: Actor, v: VersionRow, now: Date): Promise<A
 async function currentVersions(db: Db, a: Actor, studentId: string): Promise<VersionRow[]> {
   const ids = (await db.query<{ id: string }>(
     `select pv.id from program_versions pv join programs p on p.id = pv.program_id
-      where p.student_id = $1 and p.consultancy_id = $2 and pv.status = 'published'
+      where p.student_id = $1 and p.consultancy_id = $2 and p.deleted_at is null and pv.status = 'published'
         and pv.version = (select max(x.version) from program_versions x where x.program_id = pv.program_id and x.status = 'published')`, [studentId, a.consultancyId])).rows;
   return Promise.all(ids.map((r) => loadVersion(db, a, r.id)));
 }

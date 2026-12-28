@@ -24,7 +24,7 @@ const NAV: Record<Me["role"], NavItem[]> = {
     { href: "/personal/financeiro", label: "Financeiro", icon: "card", active: (p) => p.startsWith("/personal/financeiro") || p.startsWith("/personal/assinatura") },
   ],
   student: [
-    { href: "/aluno", label: "Treinos", icon: "dumbbell", active: (p) => p === "/aluno" || p.startsWith("/aluno/treino") },
+    { href: "/aluno", label: "Início", icon: "dumbbell", active: (p) => p === "/aluno" || p.startsWith("/aluno/treino") },
     { href: "/aluno/evolucao", label: "Evolução", icon: "chart", active: (p) => p.startsWith("/aluno/evolucao") },
     { href: "/aluno/checkin", label: "Check-in", icon: "pulse", active: (p) => p.startsWith("/aluno/checkin") },
     { href: "/aluno/avaliacoes", label: "Avaliações", icon: "clipboard", active: (p) => p.startsWith("/aluno/avaliacoes") },
@@ -39,9 +39,11 @@ const PRIMARY = new Set(["/personal", "/personal/feedbacks", "/personal/chat", "
 
 export function ShellFrame({ role, children }: { role: "trainer" | "student"; children: ReactNode }) {
   const { me, logout } = useSession(role);
+  // a escolha de consultoria vem antes do app: sem cabeçalho nem abas
+  const bare = usePathname() === "/aluno/consultorias";
   return (
     <FrameContext.Provider value={{ me, logout }}>
-      <ShellView me={me} logout={logout} frame>{children}</ShellView>
+      {bare ? children : <ShellView me={me} logout={logout} frame>{children}</ShellView>}
     </FrameContext.Provider>
   );
 }

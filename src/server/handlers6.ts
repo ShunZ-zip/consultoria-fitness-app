@@ -102,7 +102,7 @@ export async function computeSuggestions(db: Db, a: Actor, now = new Date()): Pr
   const notrain = await db.query<{ id: string; name: string }>(
     `select u.id, u.name from memberships m join users u on u.id = m.user_id
       where m.consultancy_id = $1 and m.role = 'student'
-        and not exists (select 1 from programs p join program_versions pv on pv.program_id = p.id where p.student_id = u.id and pv.status = 'published')
+        and not exists (select 1 from programs p join program_versions pv on pv.program_id = p.id where p.student_id = u.id and p.deleted_at is null and pv.status = 'published')
       order by u.name`, [c]);
   for (const r of notrain.rows) out.push({ key: `notrain:${r.id}`, title: `Publicar treino para ${r.name}`, tag: "Treino", studentId: r.id, studentName: r.name, reason: "Aluno sem treino publicado" });
 

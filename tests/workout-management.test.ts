@@ -27,8 +27,25 @@ it("edita a versão atual, remove a anterior sem registros e preserva uma ficha 
   expect(saved.body).toMatchObject({ id, name: "Treino editado", version: 2 });
   const log = await call(h.startLog, { cookie: student.cookie, params: { id }, body: {} });
   expect(log.status).toBe(200);
-  expect((await edit()).status).toBe(409);
+  // com registro, editar publica a versão seguinte e preserva a executada
+  const again = await edit();
+  expect(again.status).toBe(200);
+  expect(again.body.id).not.toBe(id);
+  expect((await call(h.getVersion, { cookie: student.cookie, params: { id: again.body.id } })).body.version).toBe(3);
+  expect((await call(h.listLogs, { cookie: student.cookie, params: { id } })).body).toHaveLength(1);
   expect((await call(h.deleteVersion, { method: "DELETE", cookie: trainer, params: { id } })).status).toBe(409);
+});
+
+it("exclui um treino com registros: some das listas, o histórico fica", async () => {
+  const trainer = await registerTrainer("workout-delete");
+  const student = await inviteStudent(trainer, "workout-delete");
+  const id = await publishWorkout(trainer, student.id);
+  await call(h.startLog, { cookie: student.cookie, params: { id }, body: {} });
+  expect((await call(h.removeWorkout, { method: "DELETE", cookie: student.cookie, params: { id } })).status).toBe(403);
+  expect((await call(h.removeWorkout, { method: "DELETE", cookie: trainer, params: { id } })).status).toBe(200);
+  expect((await call(h.listVersions, { cookie: trainer })).body).toHaveLength(0);
+  expect((await call(h.listVersions, { cookie: student.cookie })).body).toHaveLength(0);
+  expect((await call(h.listLogs, { cookie: student.cookie, params: { id } })).body).toHaveLength(1);
 });
 
 it("persiste o formato alfabético e a permissão de PDF para o aluno", async () => {

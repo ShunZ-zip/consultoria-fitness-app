@@ -653,3 +653,52 @@ html[data-theme="dark"] .pk-dialog, html[data-theme="dark"] .pk-drawer, html[dat
 @media (prefers-reduced-motion: reduce) { .ff-opt, .ck-progress progress::-webkit-progress-value { transition: none; } }
 .ff-ends { display: flex; justify-content: space-between; font-size: 12px; margin-top: -6px; padding-inline: 6px; }
 .ck .ff-q .rb-tip.empty { visibility: hidden; }
+
+/* Treino (personal): lista compacta, resumo ao lado e prévia da tela do aluno */
+.workout-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.workout-actions { margin-bottom: 12px; }
+.workout-confirm { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex-basis: 100%; }
+.workout-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; align-items: start; margin-top: 12px; }
+.workout-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.workout-list > li { border-top: 1px solid var(--line); padding: 10px 2px; }
+.workout-list-sub { display: block; font-size: 13px; }
+.workout-summary dl { margin: 8px 0; }
+.workout-summary dl div, .workout-summary li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.workout-summary dd { margin: 0; font-weight: 700; }
+.workout-summary ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.student-phone { max-width: 400px; margin: 0 auto; padding: 16px 12px; border: 2px solid var(--line); border-radius: 28px; }
+.student-phone .training-exercise-grid:not(:has(.side-demo.open)) { grid-template-columns: minmax(0, 1fr) 34%; }
+.student-phone .training-exercise-grid:has(.side-demo.open) { grid-template-columns: minmax(0, 1fr); }
+.student-phone .logset label { display: block; margin: 0; }
+@media (max-width: 720px) { .workout-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Aluno: escolha da consultoria e pendências do início */
+.consult { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-width: 460px; padding-top: 48px; padding-bottom: 48px; }
+.consult > .btn { align-self: flex-start; }
+.consult-card, .todo { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; }
+.consult-card b, .consult-card .muted, .todo b, .todo .muted { display: block; }
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo > span:nth-of-type(1) { flex: 1; }
+.todo.is-pending { border-left: 4px solid var(--b); }
+.card:has(.workout-menu) { overflow: visible; }
+.workout-menu .popmenu-list { left: auto; right: 0; }
+
+/* Demonstração ao lado do exercício */
+.workout-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 300px); gap: 16px; align-items: start; }
+.side-demo { display: grid; gap: 6px; justify-items: stretch; min-width: 0; }
+.side-demo-frame { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #0E1B2B; object-fit: contain; }
+.side-demo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.side-demo-thumb { padding: 0; cursor: pointer; }
+.side-demo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.side-demo-thumb .media-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; color: #E6EAED; }
+.side-demo-credit { font-size: 11px; }
+@media (max-width: 650px) {
+  .workout-open { grid-template-columns: minmax(0, 1fr) 38%; gap: 10px; }
+  .workout-open:has(.side-demo.open) { grid-template-columns: minmax(0, 1fr); }
+  .training-exercise-grid:has(.side-demo.open) { grid-template-columns: minmax(0, 1fr); }
+}
+/* no celular a miniatura continua ao lado, com o vídeo acima das séries só quando está tocando */
+@media (max-width: 400px) {
+  .training-exercise-grid:not(:has(.side-demo.open)) { grid-template-columns: minmax(0, 1fr) 34%; }
+}
+.training-exercise-grid:has(.side-demo.open) > aside { order: -1; }

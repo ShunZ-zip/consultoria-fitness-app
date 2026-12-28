@@ -60,7 +60,7 @@ export const listRoutines = route(async (ctx) => {
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   await assertStudent(ctx.db, a, ctx.params.id);
   const { rows } = await ctx.db.query<Row>(
-    `select ${COLS}, (select count(*)::int from programs p where p.routine_id = r.id) as workouts
+    `select ${COLS}, (select count(*)::int from programs p where p.routine_id = r.id and p.deleted_at is null) as workouts
        from routines r where r.consultancy_id = $1 and r.student_id = $2 order by r.created_at desc`, [a.consultancyId, ctx.params.id]);
   return json(rows.map(out));
 });

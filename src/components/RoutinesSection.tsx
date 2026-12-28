@@ -8,13 +8,17 @@ import Icon from "./Icon";
 import PopMenu from "./motion/PopMenu";
 import SlidingTabs from "./motion/SlidingTabs";
 import Skeleton from "./Skeleton";
+import WorkoutMenu from "./WorkoutMenu";
 import RoutineDialog, { type RoutineData } from "./RoutineDialog";
 
 export interface RoutineItem extends RoutineData {
   studentId: string; status: RoutineStatus; storedStatus: RoutineStatus; workouts: number; hiddenReason: string | null; hiddenText: string | null;
 }
 const TABS: { k: RoutineStatus; l: string }[] = [{ k: "active", l: "Ativas" }, { k: "archived", l: "Arquivadas" }, { k: "deleted", l: "Excluídas" }];
-interface RoutineWorkout { id: string; programId: string; name: string; routineId: string | null; isCurrent: boolean; status: string; logCount: number }
+interface RoutineWorkout { id: string; programId: string; name: string; routineId: string | null; isCurrent: boolean; status: string; logCount: number; runs?: number; lastRunAt?: string | null }
+
+export const runsText = (v: { runs?: number; lastRunAt?: string | null }) => !v.runs || !v.lastRunAt ? "Seu aluno ainda não executou esse treino"
+  : `Executado ${v.runs} ${v.runs === 1 ? "vez" : "vezes"}, última execução ${new Date(v.lastRunAt).toLocaleDateString("pt-BR")}`;
 
 export default function RoutinesSection({ studentId, workouts, onMove, onChanged }: {
   studentId: string; workouts: RoutineWorkout[];
@@ -92,8 +96,9 @@ export default function RoutinesSection({ studentId, workouts, onMove, onChanged
                     <div>
                       {workoutLabel(r.workoutLabel, i) && <div className="muted">{workoutLabel(r.workoutLabel, i)}</div>}
                       <Link href={`/personal/treinos/${v.id}`}>{v.name}</Link>
-                      <div className="muted">{v.status === "draft" ? "Rascunho" : `${v.logCount} registro(s)`}</div>
+                      <div className="muted">{v.status === "draft" ? "Rascunho" : runsText(v)}</div>
                     </div>
+                    {!sorting && <WorkoutMenu id={v.id} name={v.name} onDeleted={() => { load(); onChanged?.(); }} />}
                     {sorting && <div className="row">
                       {([-1, 1] as const).map((direction) => <button type="button" className="btn ghost small" key={direction}
                         disabled={moving || (direction < 0 ? i === 0 : i === linked.length - 1)}

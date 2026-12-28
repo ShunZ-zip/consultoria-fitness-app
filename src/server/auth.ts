@@ -11,7 +11,7 @@ export interface Actor {
 }
 
 export const SESSION_COOKIE = "sid";
-const SESSION_DAYS = 14;
+const SESSION_DAYS = 90; // quem já entrou não precisa digitar a senha de novo por três meses
 
 function scryptAsync(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) =>

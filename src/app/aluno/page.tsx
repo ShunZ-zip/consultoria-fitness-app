@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import EngagementPanel from "../../components/EngagementPanel";
 import Shell from "../../components/Shell";
+import TodoSummary from "../../components/TodoSummary";
 import { api, useMe } from "../../lib/client";
 import { periodText, subtitle, workoutLabel, type WorkoutLabel } from "../../lib/routine";
 
-interface Version { id: string; name: string; publishedAt: string; logCount: number; version: number; isCurrent: boolean; routineId: string | null }
+interface Version { id: string; name: string; publishedAt: string; logCount: number; version: number; isCurrent: boolean; routineId: string | null; lastRunAt?: string | null }
 interface Routine { id: string; name: string; goal: string | null; level: string | null; notes: string | null; startsOn: string | null; endsOn: string | null; workoutLabel?: WorkoutLabel }
 
 function WorkoutCard({ v, label }: { v: Version; label?: string | null }) {
@@ -41,8 +42,9 @@ export default function Aluno() {
 
   return (
     <Shell me={me} logout={logout}>
-      <h1>Meus treinos</h1>
-      {current.length > 0 && <p className="muted">Toque em um treino para começar.</p>}
+      <h1>{me ? `Olá, ${me.name.split(" ")[0]}` : "Início"}</h1>
+      <TodoSummary workouts={list ? current : null} />
+      <h2>Meus treinos</h2>
       {list && list.length === 0 && <p className="muted">Seu personal ainda não publicou nenhum treino.</p>}
       {routines.map((r) => {
         const ws = byRoutine(r.id);

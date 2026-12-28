@@ -259,7 +259,8 @@ function Builder() {
       const r = await api(`/versions/${editId}`, editPublished ? "PATCH" : "PUT", { name, weeklyFrequency: freq ? Number(freq) : null, exercises: toPayload(list) });
       if (!r.ok) return fail(r);
       if (publish && !editPublished) { const p = await api(`/versions/${editId}/publish`, "POST"); if (!p.ok) return fail(p); }
-      return router.replace(`/personal/treinos/${editId}`);
+      // treino já executado: a edição volta com outro id (a versão antiga fica no histórico)
+      return router.replace(`/personal/treinos/${r.data.id ?? editId}`);
     }
     const r = await api("/versions", "POST", { studentId, name, publish, weeklyFrequency: freq ? Number(freq) : null, routineId: routineId || null, exercises: toPayload(list) });
     if (!r.ok) return fail(r);
@@ -292,7 +293,7 @@ function Builder() {
     if (m.ok) { setItems(fromApi(m.data.exercises)); setInfo(`Modelo “${m.data.name}” carregado. Ajuste e salve.`); }
   }
 
-  const title = editId ? (editPublished ? "Editar treino publicado" : "Editar rascunho") : "Novo treino";
+  const title = editId ? (editPublished ? "Editar treino" : "Editar rascunho") : "Novo treino";
   return (
     <Shell me={me} logout={logout}>
       <h1>{title}</h1>
@@ -487,7 +488,7 @@ function Builder() {
         <input style={{ maxWidth: 260 }} placeholder="Nome do modelo" aria-label="Nome do modelo" value={tplName} onChange={(e) => setTplName(e.target.value)} />
         <button className="btn ghost small" disabled={invalid} onClick={saveTemplate}>Salvar como modelo</button>
       </div>
-      {editPublished && <p className="muted">As alterações serão aplicadas nesta mesma versão enquanto ela estiver sem registros de execução.</p>}
+      {editPublished && <p className="muted">O aluno passa a ver as alterações assim que você salvar. O que ele já registrou continua guardado.</p>}
       {picker && (
         <ExercisePicker catalog={catalog} favorites={favorites} myPresets={myPresets} added={list}
           onToggleFavorite={toggleFavorite} onAdd={addExercise} onRemoveAt={(i) => setList((xs) => xs.filter((_, y) => y !== i))}

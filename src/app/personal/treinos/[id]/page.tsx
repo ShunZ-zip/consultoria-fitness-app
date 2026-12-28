@@ -5,7 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import BackLink from "../../../../components/BackLink";
 import Icon from "../../../../components/Icon";
 import HoldButton from "../../../../components/motion/HoldButton";
+import PopMenu from "../../../../components/motion/PopMenu";
+import SlidingTabs from "../../../../components/motion/SlidingTabs";
 import Shell from "../../../../components/Shell";
+import SideDemo from "../../../../components/SideDemo";
+import StudentPreview, { type PreviewExercise } from "../../../../components/StudentPreview";
 import { api, diffClass, fmtDiff, useMe } from "../../../../lib/client";
 import { prescribedText, SET_TYPE_LABEL, type PrescribedSetView } from "../../../../lib/format";
 import type { MuscleVolume } from "../../../../lib/volume";
@@ -27,12 +31,19 @@ interface Cmp {
   version: {
     id: string; name: string; status: "draft" | "published"; studentName: string; studentId: string;
     programId: string; version: number; isCurrent: boolean;
-    exercises: { id: string; name: string; sets: (PrescribedSetView & { id: string; position: number })[] }[];
+    exercises: PreviewExercise[];
   };
   logs: { id: string; startedAt: string; finishedAt: string | null; note: string | null; adaptations: Adaptations; rows: Row[] }[];
 }
-interface VersionItem { id: string; programId: string; version: number; status: string; isCurrent: boolean }
+interface VersionItem { id: string; programId: string; name: string; version: number; status: string; isCurrent: boolean; studentId: string; routineId: string | null; logCount: number }
 
+type Tab = "treino" | "aluno" | "resultados";
+const repsLine = (sets: PrescribedSetView[]) => {
+  const reps = sets.flatMap((s) => [s.reps, s.repsMax]).filter((n): n is number => n != null);
+  if (!reps.length) return "";
+  const min = Math.min(...reps), max = Math.max(...reps);
+  return ` · ${min === max ? min : `${min}–${max}`} reps`;
+};
 const doneText = (s: DoneSet) => `${s.reps ?? "—"} × ${s.loadKg != null ? `${s.loadKg} kg` : "—"}${s.rir != null ? ` · RIR ${s.rir}` : ""}${s.restS != null ? ` · desc. ${s.restS}s` : ""}`;
 const hasAdaptations = (a: Adaptations) => !!a.adaptedOrder || a.substitutions.length + a.extraExercises.length + a.extraSets.length > 0;
 
@@ -43,20 +54,21 @@ export default function Treino() {
   const [data, setData] = useState<Cmp | null>(null);
   const [volume, setVolume] = useState<{ indirectWeight: number; muscles: MuscleVolume[] } | null>(null);
   const [versions, setVersions] = useState<VersionItem[]>([]);
-  const [students, setStudents] = useState<{ id: string; name: string }[]>([]);
-  const [target, setTarget] = useState("");
+  const [tab, setTab] = useState<Tab>("treino");
   const [tplName, setTplName] = useState("");
+  const [panel, setPanel] = useState<"" | "modelo" | "excluir">("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("aba") === "aluno") setTab("aluno"); }, []);
+
   const load = useCallback(async () => {
-    const [c, v, vs, st] = await Promise.all([api(`/versions/${id}/comparison`), api(`/versions/${id}/volume`), api("/versions"), api("/students")]);
+    const [c, v, vs] = await Promise.all([api(`/versions/${id}/comparison`), api(`/versions/${id}/volume`), api("/versions")]);
     if (!c.ok) return setError(c.status === 404 ? "Treino não encontrado." : "Falha ao carregar.");
     setData(c.data);
     if (v.ok) setVolume(v.data);
-    if (vs.ok) setVersions((vs.data as VersionItem[]).filter((x) => x.programId === c.data.version.programId).sort((a, b) => a.version - b.version));
-    if (st.ok) { setStudents(st.data); setTarget((t) => t || c.data.version.studentId); }
+    if (vs.ok) setVersions(vs.data as VersionItem[]);
   }, [id]);
   useEffect(() => { if (me) load(); }, [me, load]);
 
@@ -67,9 +79,27 @@ export default function Treino() {
     after ? after(r.data) : load();
   }
 
+  async function downloadPdf(title: string, exercises: PreviewExercise[]) {
+    try {
+      const { downloadWorkoutPdf } = await import("../../../../lib/workoutPdf");
+      downloadWorkoutPdf(title, exercises as never);
+    } catch { setError("Não foi possível baixar o PDF. Tente novamente."); }
+  }
+
   const v = data?.version;
   const published = v?.status === "published";
-  const editable = !!v && (!published || (v.isCurrent && data?.logs.length === 0));
+  const editable = !!v && (!published || v.isCurrent);
+  // Um por treino: a versão atual, ou o rascunho quando ainda não foi publicado.
+  const siblings = !v ? [] : versions.filter((x) => x.studentId === v.studentId && (x.isCurrent ||
+    (x.status === "draft" && !versions.some((w) => w.programId === x.programId && w.isCurrent))));
+  const routineId = versions.find((x) => x.id === v?.id)?.routineId ?? null;
+  const sequence = siblings.filter((x) => x.routineId === routineId);
+  const at = sequence.findIndex((x) => x.programId === v?.programId);
+  const older = versions.filter((x) => x.programId === v?.programId && x.id !== v?.id && x.logCount > 0).sort((a, b) => b.version - a.version);
+  const current = versions.find((x) => x.programId === v?.programId && x.isCurrent);
+  const workSets = v?.exercises.flatMap((e) => e.sets).filter((s) => (s.setType ?? "work") === "work") ?? [];
+  const load_ = Math.round(workSets.reduce((n, s) => n + (s.reps ?? 0) * (s.loadKg ?? 0), 0));
+  const muscles = volume?.muscles.filter((m) => m.direct > 0) ?? [];
   return (
     <Shell me={me} logout={logout}>
       <BackLink />
@@ -79,108 +109,110 @@ export default function Treino() {
         <>
           <div className="row between">
             <h1>{v.name} <span className="sub">· {v.studentName}</span></h1>
-            <span className="row">
-              <span className="tag">v{v.version}</span>
-              <span className={`tag ${published ? "pub" : ""}`}>{published ? (v.isCurrent ? "Publicado · atual" : "Publicado · anterior") : "Rascunho"}</span>
-            </span>
+            {!published && <span className="tag">Rascunho</span>}
           </div>
-
-          {versions.length > 1 && (
-            <p className="muted">Versões deste programa: {versions.map((x, i) => (
-              <span key={x.id}>{i > 0 && " · "}{x.id === v.id ? <b>v{x.version}</b> : <Link href={`/personal/treinos/${x.id}`}>v{x.version}</Link>}</span>
-            ))}</p>
+          {sequence.length > 1 && at >= 0 && (
+            <nav className="workout-pager" aria-label="Outros treinos do aluno">
+              {at > 0 ? <Link href={`/personal/treinos/${sequence[at - 1].id}`}>‹ Anterior</Link> : <span />}
+              <span className="muted">{at + 1} de {sequence.length}</span>
+              {at < sequence.length - 1 ? <Link href={`/personal/treinos/${sequence[at + 1].id}`}>Próximo ›</Link> : <span />}
+            </nav>
+          )}
+          {published && !v.isCurrent && (
+            <p className="muted">Ficha antiga, guardada no histórico. {current && <Link href={`/personal/treinos/${current.id}`}>Abrir a atual</Link>}</p>
           )}
 
-          <div className="card">
-            <div className="row">
-              {v.status === "draft" && (
-                <>
-                  <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}`}>Editar rascunho</Link>
-                  <button className="btn small" onClick={() => act(() => api(`/versions/${id}/publish`, "POST"))}>Publicar para o aluno</button>
-                </>
-              )}
-              {published && v.isCurrent && (
-                <>
-                  {data.logs.length === 0 && <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}`}>Editar treino</Link>}
-                  <button className="btn ghost small" onClick={() => act(() => api(`/versions/${id}/new-version`, "POST"), (d) => router.push(`/personal/treinos/novo?editar=${d.id}`))}>Nova versão</button>
-                </>
-              )}
-              <Link className="btn ghost small" href={`/personal/treinos/novo?copiar=${v.id}&aluno=${v.studentId}`}>Duplicar e editar</Link>
-              {data.logs.length === 0 && <HoldButton question={`Excluir definitivamente a versão v${v.version} de “${v.name}”?`}
-                onConfirm={() => { act(() => api(`/versions/${id}`, "DELETE"), () => router.replace(`/personal/alunos/${v.studentId}`)); }}>
-                <Icon name="trash" />Excluir v{v.version}
-              </HoldButton>}
+          {editable && (
+            <div className="row workout-actions">
+              <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}`}>Editar treino</Link>
+              <Link className="btn ghost small" href={`/personal/treinos/novo?editar=${v.id}&adicionar=1`}><Icon name="plus" />Adicionar exercício</Link>
+              {!published && <button type="button" className="btn small" onClick={() => act(() => api(`/versions/${id}/publish`, "POST"))}>Publicar para o aluno</button>}
+              <PopMenu label="Mais opções do treino" text="Mais" items={[
+                { label: "Baixar PDF", onSelect: () => { downloadPdf(v.name, v.exercises); } },
+                { label: "Salvar como modelo", onSelect: () => { setTplName(v.name); setPanel("modelo"); } },
+                { label: "Excluir treino", icon: <Icon name="trash" />, onSelect: () => setPanel("excluir") },
+              ]} />
             </div>
-            <div className="row" style={{ marginTop: 12 }}>
-              <select style={{ maxWidth: 220 }} aria-label="Duplicar para o aluno" value={target} onChange={(e) => setTarget(e.target.value)}>
-                {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-              <button className="btn ghost small" onClick={() => act(() => api(`/versions/${id}/duplicate`, "POST", { studentId: target }), (d) => router.push(`/personal/treinos/${d.id}`))}>Duplicar como rascunho</button>
-            </div>
-            <div className="row" style={{ marginTop: 12 }}>
+          )}
+          {panel === "modelo" && (
+            <div className="card row">
               <input style={{ maxWidth: 260 }} placeholder="Nome do modelo" aria-label="Nome do modelo" value={tplName} onChange={(e) => setTplName(e.target.value)} />
-              <button className="btn ghost small" disabled={!tplName.trim()} onClick={() => act(() => api("/templates", "POST", { name: tplName, versionId: id }), () => { setInfo(`Modelo “${tplName}” salvo.`); setTplName(""); })}>Salvar como modelo</button>
+              <button type="button" className="btn small" disabled={!tplName.trim()} onClick={() => act(() => api("/templates", "POST", { name: tplName, versionId: id }), () => { setInfo(`Modelo “${tplName}” salvo.`); setPanel(""); })}>Salvar</button>
+              <button type="button" className="btn ghost small" onClick={() => setPanel("")}>Cancelar</button>
             </div>
-            {published && data.logs.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>Este treino tem registros de execução. Use “Nova versão” para ajustar a prescrição e manter o histórico.</p>}
-          </div>
-
-          <section aria-labelledby="prescription-heading">
-            <div className="row between prescription-heading">
-              <h2 id="prescription-heading">Prescrição</h2>
-              <div className="row">
-                {v.exercises.length > 0 && <button type="button" className="btn ghost small" onClick={() =>
-                  setExpanded(expanded.size === v.exercises.length ? new Set() : new Set(v.exercises.map((e) => e.id)))}>
-                  {expanded.size === v.exercises.length ? "Recolher todos" : "Expandir todos"}
-                </button>}
-                {editable && <Link className="btn small" href={`/personal/treinos/novo?editar=${v.id}&adicionar=1`}>Adicionar exercício</Link>}
-              </div>
+          )}
+          {panel === "excluir" && (
+            <div className="card workout-confirm" role="alertdialog" aria-label="Excluir treino">
+              <span>Excluir “{v.name}”? Ele sai para você e para o aluno. O que já foi registrado continua guardado.</span>
+              <span className="row">
+                <HoldButton question={`Excluir o treino “${v.name}”?`} onConfirm={() => { act(() => api(`/versions/${id}/workout`, "DELETE"), () => router.replace(`/personal/alunos/${v.studentId}`)); }}>
+                  <Icon name="trash" />Segure para excluir
+                </HoldButton>
+                <button type="button" className="btn ghost small" onClick={() => setPanel("")}>Cancelar</button>
+              </span>
             </div>
-            {v.exercises.map((e, i) => <article key={e.id} className="card prescription-exercise">
-              <div className="row between">
-                <button type="button" className="ex-toggle" aria-expanded={expanded.has(e.id)} aria-controls={`presc-${e.id}`}
-                  onClick={() => setExpanded((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
-                    return next;
-                  })}>
-                  <span aria-hidden="true">{expanded.has(e.id) ? "▾" : "▸"}</span>
-                  <span><b>{e.name}</b> <span className="muted">· {e.sets.length} série(s)</span></span>
-                </button>
-                {editable && <Link className="btn ghost small" href={`/personal/treinos/novo?editar=${v.id}&exercicio=${i}`} aria-label={`Editar ${e.name}`}>Editar</Link>}
-              </div>
-              {expanded.has(e.id) && <ul id={`presc-${e.id}`} className="prescription-sets">
-                {e.sets.map((s) => <li key={s.id}>
-                  <b>Série {s.position} · {SET_TYPE_LABEL[s.setType ?? "work"]}</b>
-                  <span>{prescribedText(s)}{s.restS != null ? ` · Descanso ${s.restS}s` : ""}</span>
-                  {s.tempo && <span>Cadência {s.tempo}</span>}
-                  {s.note && <span className="muted">{s.note}</span>}
-                </li>)}
-              </ul>}
-            </article>)}
-          </section>
-
-          {volume && (
-            <>
-              <h2>Volume por músculo</h2>
-              <div className="card" data-testid="volume">
-                <table>
-                  <thead><tr><th>Músculo</th><th className="num">Diretas</th><th className="num">Indiretas</th><th className="num">Ponderado</th><th className="num">Aquec.</th><th className="num">Prep.</th></tr></thead>
-                  <tbody>
-                    {volume.muscles.map((m) => (
-                      <tr key={m.muscle}><td>{m.muscle}</td><td className="num">{m.direct}</td><td className="num">{m.indirect}</td>
-                        <td className="num"><b>{m.weighted}</b></td><td className="num">{m.warmup}</td><td className="num">{m.prep}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="muted">Ponderado = diretas + indiretas × {volume.indirectWeight}. Só séries de trabalho; aquecimento e preparação à parte. O peso é configurável em <Link href="/personal">Seus alunos</Link>.</p>
-              </div>
-            </>
           )}
 
-          {published && (
+          <SlidingTabs label="Seções do treino" value={tab} onChange={setTab} tabs={[
+            { k: "treino", l: "Treino" }, { k: "aluno", l: "Visão do aluno" }, ...(published ? [{ k: "resultados" as const, l: "Resultados" }] : []),
+          ]} />
+
+          {tab === "aluno" && <StudentPreview studentId={v.studentId} studentName={v.studentName} name={v.name} exercises={v.exercises} />}
+
+          {tab === "treino" && (
+            <div className="workout-layout">
+              <section aria-label="Exercícios">
+                {v.exercises.length > 1 && (
+                  <button type="button" className="btn ghost small" onClick={() =>
+                    setExpanded(expanded.size === v.exercises.length ? new Set() : new Set(v.exercises.map((e) => e.id)))}>
+                    {expanded.size === v.exercises.length ? "Recolher todos" : "Expandir todos"}
+                  </button>
+                )}
+                <ol className="workout-list">
+                  {v.exercises.map((e, i) => <li key={e.id}>
+                    <button type="button" className="ex-toggle" aria-expanded={expanded.has(e.id)} aria-controls={`presc-${e.id}`}
+                      onClick={() => setExpanded((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
+                        return next;
+                      })}>
+                      <span aria-hidden="true">{expanded.has(e.id) ? "▾" : "▸"}</span>
+                      <span><b>{e.name}</b><span className="muted workout-list-sub">{e.sets.length} {e.sets.length === 1 ? "série" : "séries"}{repsLine(e.sets)}{e.combinationId ? " · combinado" : ""}</span></span>
+                    </button>
+                    {expanded.has(e.id) && <div id={`presc-${e.id}`} className="workout-open">
+                      <div><ul className="prescription-sets">
+                        {e.sets.map((s) => <li key={s.id}>
+                          <b>Série {s.position}{s.setType && s.setType !== "work" ? ` · ${SET_TYPE_LABEL[s.setType]}` : ""}</b>
+                          <span>{prescribedText(s)}{s.restS != null ? ` · Descanso ${s.restS}s` : ""}</span>
+                          {s.tempo && <span>Cadência {s.tempo}</span>}
+                          {s.note && <span className="muted">{s.note}</span>}
+                        </li>)}
+                      </ul>
+                      {editable && <Link className="btn ghost small" href={`/personal/treinos/novo?editar=${v.id}&exercicio=${i}`} aria-label={`Editar ${e.name}`}>Editar</Link>}</div>
+                      {e.exerciseId && <SideDemo exerciseId={e.exerciseId} name={e.name} />}
+                    </div>}
+                  </li>)}
+                </ol>
+              </section>
+              <aside className="card workout-summary" aria-label="Resumo do treino">
+                <b>Resumo do treino</b>
+                <dl>
+                  <div><dt>Séries prescritas</dt><dd>{workSets.length}</dd></div>
+                  <div><dt>Volume de carga</dt><dd>{load_ ? `${load_.toLocaleString("pt-BR")} kg` : "—"}</dd></div>
+                </dl>
+                {muscles.length > 0 && <>
+                  <span className="muted">Séries por grupo muscular</span>
+                  <ul data-testid="volume">{muscles.map((m) => <li key={m.muscle}><span>{m.muscle}</span><b>{m.direct}</b></li>)}</ul>
+                </>}
+              </aside>
+            </div>
+          )}
+
+          {tab === "resultados" && published && (
             <>
               <h2>Prescrito × realizado</h2>
-              {data.logs.length === 0 && <p className="muted">O aluno ainda não registrou esta versão.</p>}
+              {data.logs.length === 0 && <p className="muted">O aluno ainda não registrou esta ficha.</p>}
+              {older.length > 0 && <p className="muted">Antes das últimas edições: {older.map((x, i) => <span key={x.id}>{i > 0 && " · "}<Link href={`/personal/treinos/${x.id}`}>ficha {x.version} ({x.logCount} {x.logCount === 1 ? "registro" : "registros"})</Link></span>)}</p>}
               {data.logs.map((l) => (
                 <div className="card" key={l.id} data-testid="comparison">
                   <div className="row between">
