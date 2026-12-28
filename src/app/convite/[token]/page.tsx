@@ -2,6 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import LegalLinks from "../../../components/LegalLinks";
+import PasswordInput from "../../../components/PasswordInput";
 import SmoothInput from "../../../components/SmoothInput";
 import Stage from "../../../components/Stage";
 import Wordmark from "../../../components/Wordmark";
@@ -40,17 +41,18 @@ export default function Convite() {
   return (
     <Stage>
       <div style={{ marginBottom: 20 }}><Wordmark /></div>
-      <h1>Você foi convidado</h1>
-      <p className="muted">Acompanhamento: <b style={{ color: "var(--text)" }}>{info.consultancyName}</b>. Crie seu acesso para ver seus treinos.</p>
+      <h1>Olá, {info.studentName.split(" ")[0]}</h1>
+      <p className="muted"><b style={{ color: "var(--text)" }}>{info.consultancyName}</b> convidou você. Crie seu acesso para ver os treinos.</p>
       <form className="card" onSubmit={submit}>
         <label htmlFor="n">Nome</label>
         <SmoothInput id="n" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <label htmlFor="e">E-mail</label>
         <SmoothInput id="e" type="text" inputMode="email" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <label htmlFor="p">Senha (mín. 8 caracteres)</label>
-        <input id="p" type="password" minLength={8} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        <PasswordInput id="p" minLength={8} value={f.password} onChange={(password) => setF({ ...f, password })} autoComplete="new-password" />
         {error && <p className="err">{error}</p>}
         <div style={{ marginTop: 14 }}><button className="btn" disabled={busy}>Criar meu acesso</button></div>
+        <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>Seus dados de saúde só você e seu personal veem.</p>
       </form>
       <LegalLinks />
     </Stage>

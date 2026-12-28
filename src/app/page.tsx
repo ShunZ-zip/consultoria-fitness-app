@@ -14,16 +14,10 @@ import Wordmark from "../components/Wordmark";
 import { api, type Me } from "../lib/client";
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "clipboard", title: "Seu personal prescreve", text: "Ficha por série, com carga, repetições, esforço e orientações. O que foi publicado não muda: ajustes viram uma nova versão." },
-  { icon: "dumbbell", title: "Você registra o que fez", text: "Série a série, no celular, até sem internet. O realizado fica separado da prescrição, e dá para comparar os dois." },
-  { icon: "chart", title: "Vocês acompanham a evolução", text: "Carga, 1RM estimada, recordes e aderência, com check-ins e conversa direta para ajustar o treino." },
+  { icon: "clipboard", title: "Seu personal prescreve", text: "Sua ficha chega pronta no celular." },
+  { icon: "dumbbell", title: "Você registra o que fez", text: "Marque cada série, mesmo sem internet." },
+  { icon: "chart", title: "Vocês acompanham a evolução", text: "Veja a carga subir e converse sobre ajustes." },
 ];
-const BENEFITS: { icon: IconName; text: string }[] = [
-  { icon: "check", text: "Veja a ficha publicada pelo seu personal e a demonstração de cada exercício." },
-  { icon: "pulse", text: "Registre séries, carga e esforço, e responda ao check-in da semana." },
-  { icon: "shield", text: "Seus dados de saúde ficam restritos a você e ao seu personal." },
-];
-
 /** Tela inicial pública. Quem já tem sessão é levado direto para a sua área. */
 export default function Home() {
   const router = useRouter();
@@ -42,14 +36,12 @@ export default function Home() {
 
         <section className="land-hero wrap" aria-labelledby="titulo">
           <Fx animation="fade-up" stagger={110} distance={26} duration={650} className="land-hero-in">
-            <p className="eyebrow">Para personais e alunos de consultoria</p>
             <h1 id="titulo" className="land-h1">Seu treino de musculação, série a série.</h1>
-            <p className="land-lead">O personal prescreve a ficha, o aluno registra no celular o que fez e os dois acompanham carga e frequência. O acesso é por convite do personal.</p>
+            <p className="land-lead">Seu personal monta, você registra, os dois acompanham.</p>
             <div className="land-cta">
-              <ExpandableScreenTrigger className="btn big"><Icon name="user" />Entrar na minha área</ExpandableScreenTrigger>
-              <Link className="btn ghost big" href="/register"><Icon name="clipboard" />Sou personal</Link>
+              <ExpandableScreenTrigger className="btn big"><Icon name="user" />Entrar</ExpandableScreenTrigger>
             </div>
-            <p className="muted land-hint">Aluno: use o link de convite que seu personal enviou.</p>
+            <p className="muted land-hint">Aluno novo? Abra o link que seu personal enviou.<br /><Link href="/register">Sou personal e quero criar meu espaço</Link></p>
           </Fx>
         </section>
 
@@ -79,12 +71,7 @@ export default function Home() {
         <div className="exs-grid">
           <div className="exs-copy">
             <h2 className="exs-h2">Entrar na sua área</h2>
-            <ul className="exs-benefits">
-              {BENEFITS.map((b) => (
-                <li key={b.text}><span className="exs-ic"><Icon name={b.icon} enter /></span><p>{b.text}</p></li>
-              ))}
-            </ul>
-            <p className="muted exs-note">Primeiro acesso? Abra o link de convite enviado pelo seu personal. Quem é personal pode <Link href="/register">criar o próprio espaço de acompanhamento</Link>.</p>
+            <p className="muted exs-note">Primeiro acesso? Use o link que seu personal enviou.</p>
           </div>
           <div className="exs-form"><LoginForm idPrefix="home" /></div>
         </div>
