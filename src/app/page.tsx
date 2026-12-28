@@ -1,4 +1,6 @@
 "use client";
+import DepthCarousel from "../components/motion/DepthCarousel";
+import LegalLinks from "../components/LegalLinks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -32,47 +34,43 @@ export default function Home() {
 
   if (!ready) return <p className="muted" role="status" style={{ padding: 24 }}>Carregando…</p>;
   return (
-    <ExpandableScreen triggerRadius="100px" contentRadius="24px">
+    <ExpandableScreen triggerRadius="4px" contentRadius="6px">
       <div className="shell-root land">
-        <Fx fx="linked" effect="bar" target="body" start="top top" end="bottom bottom" className="read-progress" />
         <Backdrop />
 
         <header className="land-top wrap row between"><Wordmark /><ThemeToggle /></header>
 
         <section className="land-hero wrap" aria-labelledby="titulo">
-          <Fx animation="fade-up" stagger={110} distance={26} duration={650} once={false} className="land-hero-in">
-            <p className="eyebrow">Plataforma privada de acompanhamento</p>
-            <h1 id="titulo" className="land-h1">Musculação baseada em evidências.</h1>
-            <p className="land-lead">Prescrição por série, registro do que você fez e evolução clara. O acesso é por convite do seu personal.</p>
+          <Fx animation="fade-up" stagger={110} distance={26} duration={650} className="land-hero-in">
+            <p className="eyebrow">Para personais e alunos de consultoria</p>
+            <h1 id="titulo" className="land-h1">Seu treino de musculação, série a série.</h1>
+            <p className="land-lead">O personal prescreve a ficha, o aluno registra no celular o que fez e os dois acompanham carga e frequência. O acesso é por convite do personal.</p>
             <div className="land-cta">
               <ExpandableScreenTrigger className="btn big"><Icon name="user" />Entrar na minha área</ExpandableScreenTrigger>
-              <Link className="btn ghost big" href="/register"><Icon name="sparkle" />Sou personal</Link>
+              <Link className="btn ghost big" href="/register"><Icon name="clipboard" />Sou personal</Link>
             </div>
             <p className="muted land-hint">Aluno: use o link de convite que seu personal enviou.</p>
           </Fx>
         </section>
 
         <section className="land-section wrap" aria-labelledby="como">
-          <Fx animation="mask-up" once={false}><h2 id="como" className="land-h2">Como funciona</h2></Fx>
-          <Fx animation="fade-up" stagger={140} once={false} className="land-steps">
-            {STEPS.map((s, i) => (
-              <article className="card step ic-host" key={s.title}>
+          <Fx animation="mask-up"><h2 id="como" className="land-h2">Como funciona</h2></Fx>
+          <DepthCarousel label="Como funciona, em três passos" slides={STEPS.map((s, i) => ({
+            key: s.title,
+            content: (
+              <article className="card step ic-host">
                 <span className="step-n">0{i + 1}</span>
                 <h3><Icon name={s.icon} />{s.title}</h3>
                 <p>{s.text}</p>
               </article>
-            ))}
-          </Fx>
+            ),
+          }))} />
         </section>
 
-        <section className="land-section wrap">
-          <Fx as="p" fx="linked" effect="text-reveal" start="top 90%" end="bottom 85%" className="land-statement">
-            Tornar a ciência do treinamento compreensível e aplicável na academia: cada afirmação importante com fonte, cada conceito explicado em linguagem simples, cada treino terminando em algo que você possa fazer.
-          </Fx>
-        </section>
 
         <footer className="land-foot wrap">
           <p className="muted">Conteúdo educativo: cada pessoa responde de um jeito. Não substitui orientação individualizada.</p>
+          <LegalLinks />
           <div className="signature">Cauã Henry | Musculação baseada em evidências</div>
         </footer>
       </div>

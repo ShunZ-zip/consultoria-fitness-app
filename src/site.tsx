@@ -5,6 +5,7 @@ import "@fontsource-variable/inter/wght-italic.css";
 import "./app/scrollfx.css";
 import "./app/globals.css";
 import "./app/motion.css";
+import { pageSeo } from "./lib/seo";
 import { ShellFrame } from "./components/Shell";
 import Link from "./site-link";
 import { RouteParams, useLocation } from "./site-navigation";
@@ -44,7 +45,10 @@ function Site() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (!role) document.title = "FisIQ — Acompanhamento";
+    const seo = pageSeo(pathname);
+    if (!role) document.title = seo.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", seo.description);
+    document.querySelector('meta[name="robots"]')?.setAttribute("content", seo.index ? "index, follow" : "noindex, nofollow");
   }, [pathname, role]);
 
   const screen = Page && route

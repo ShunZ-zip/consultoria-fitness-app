@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import LegalLinks from "../../components/LegalLinks";
 import SmoothInput from "../../components/SmoothInput";
 import Stage from "../../components/Stage";
 import Wordmark from "../../components/Wordmark";
@@ -39,6 +40,7 @@ export default function Register() {
         <div style={{ marginTop: 14 }}><button className="btn" disabled={busy}>Criar</button></div>
       </form>
       <p className="muted"><Link href="/login">Já tenho conta</Link></p>
+      <LegalLinks />
     </Stage>
   );
 }

@@ -96,6 +96,66 @@ html[data-theme="dark"] input[type="checkbox"][role="switch"]::after { backgroun
 .lheart.on { animation: lh-pop .45s .5s ease; }
 @keyframes lh-pop { 45% { transform: scale(1.18); } }
 
+/* Segundo Reel. 4. Arrastar que levanta */
+.tcard { transition: transform .18s cubic-bezier(.34, 1.4, .64, 1), box-shadow .18s ease, opacity .2s ease; }
+.tcard[draggable="true"]:active { transform: scale(1.03) rotate(-1.2deg); box-shadow: 0 14px 34px -12px var(--shadow); cursor: grabbing; }
+.tcard.dragging { border-style: dashed; transform: none; box-shadow: none; }
+.tcard.dim { opacity: .35; }
+
+/* 5. Fotos em leque (iniciais) */
+.fan-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+.fan { display: flex; padding: 8px 4px; }
+.fan-item { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--n); background: var(--b); color: var(--paper); font: 800 14px "Inter Variable", Inter, sans-serif; cursor: pointer;
+  transition: margin .28s cubic-bezier(.34, 1.4, .64, 1), rotate .28s ease, translate .28s ease; }
+.fan-item + .fan-item { margin-left: -18px; }
+.fan:hover .fan-item, .fan:focus-within .fan-item { margin-left: 4px; rotate: var(--tilt); }
+.fan .fan-item:hover, .fan .fan-item:focus-visible, .fan-item[aria-pressed="true"] { translate: 0 -6px; }
+.fan-item[aria-pressed="true"] { background: var(--v); color: var(--ink); }
+
+/* 6. Pilha de notificação */
+.stack { margin-bottom: 16px; }
+.stack ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.stack li { animation: stack-in .3s cubic-bezier(.34, 1.3, .64, 1) both; animation-delay: calc(var(--i) * 40ms); }
+.stack li a { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; min-height: 52px; align-items: center; padding: 10px 14px;
+  background: var(--n); border: 1px solid var(--line); border-left: 4px solid var(--b); border-radius: 6px; text-decoration: none; position: relative; z-index: 1; }
+.stack li span { color: var(--muted); font-size: 13px; }
+.stack-toggle { margin-bottom: 8px; }
+.stack.closed ul { position: relative; padding-bottom: 14px; }
+.stack.closed ul::before, .stack.closed ul::after { content: ""; position: absolute; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--n); }
+.stack.closed ul::before { left: 10px; right: 10px; bottom: 7px; }
+.stack.closed ul::after { left: 20px; right: 20px; bottom: 0; z-index: -1; }
+@keyframes stack-in { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
+
+/* 7. Arrastar para o lado */
+.swipe { position: relative; }
+.swipe-under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; border-radius: 6px; background: var(--panel2); color: var(--g); font-weight: 800; visibility: hidden; }
+.swipe.swiping .swipe-under { visibility: visible; }
+.swipe.armed .swipe-under { background: var(--v); color: var(--ink); }
+.swipe-front { position: relative; touch-action: pan-y; transition: transform .28s cubic-bezier(.34, 1.3, .64, 1); }
+.swipe.swiping .swipe-front { transition: none; user-select: none; cursor: grabbing; }
+.swipe.swiping .swipe-front > .card { background: var(--n); }
+
+/* 8. Certinho que se desenha */
+.drawn-check { display: block; width: 72px; height: 72px; margin: 0 auto 8px; fill: none; stroke: var(--v); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.drawn-check circle, .drawn-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-stroke .6s ease forwards; }
+.drawn-check path { animation-delay: .5s; animation-duration: .4s; }
+@keyframes draw-stroke { to { stroke-dashoffset: 0; } }
+
+/* 9. Carrossel com profundidade */
+.depth { max-width: 100%; }
+.depth-stage { display: grid; justify-items: center; perspective: 900px; overflow: hidden; padding: 12px 0; touch-action: pan-y; user-select: none; }
+.depth-slide { grid-area: 1 / 1; width: min(420px, 74%); transform: translateX(calc(var(--off) * 46%)) translateZ(calc(var(--off) * var(--off) * -140px)) rotateY(calc(var(--off) * -18deg));
+  transition: transform .5s cubic-bezier(.23, 1, .32, 1), opacity .5s ease; opacity: .45; cursor: pointer; }
+.depth-slide.on { opacity: 1; cursor: auto; }
+.depth-nav { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 8px; }
+.depth-nav .btn { min-width: 48px; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tcard, .fan-item, .swipe-front, .depth-slide { transition: none !important; }
+  .stack li { animation: none; }
+  .drawn-check circle, .drawn-check path { animation: none; stroke-dashoffset: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   input[type="checkbox"][role="switch"], input[type="checkbox"][role="switch"]::after, .tabs-pill, .xsearch, .xsearch-input, .magnetic-in, .rb-tip, .lh-level, .prog-fill { transition: none !important; }
   .popmenu-list, .popmenu-item, .lh-wave, .lheart.on { animation: none; }

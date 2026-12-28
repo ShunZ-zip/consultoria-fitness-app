@@ -1,4 +1,5 @@
 "use client";
+import DrawnCheck from "../../../../components/motion/DrawnCheck";
 import Magnetic from "../../../../components/motion/Magnetic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -369,6 +370,7 @@ export default function Registro() {
           )}
           {finished && (
             <div className="card">
+              <DrawnCheck />
               <p className="okmsg"><b>Parabéns! Você concluiu seu treino.</b> Seu personal já pode ver o que você registrou{pendingCount > 0 ? " (assim que sincronizar)" : ""}.</p>
               {summary && (showTime || summary.effort) && <p className="muted">{showTime ? `Tempo de treino: ${formatDuration(summary.minutes)}` : ""}{showTime && summary.effort ? " · " : ""}{summary.effort ? `Você achou: ${effortLabel(summary.effort)}` : ""}.</p>}
               {detail.isCurrent && <button className="btn ghost small" onClick={again}><Icon name="play" />Iniciar outra execução</button>}

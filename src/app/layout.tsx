@@ -4,13 +4,14 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/inter/wght-italic.css";
 import ServiceWorker from "../components/ServiceWorker";
 import Script from "next/script";
+import { metadataFor } from "../lib/metadata";
 import "./scrollfx.css";
 import "./motion.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FisIQ — Acompanhamento",
-  description: "Plataforma privada de acompanhamento: prescrição, execução e evolução.",
+  ...metadataFor("/"),
+  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#E6EAED" }] };
 

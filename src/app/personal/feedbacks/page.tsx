@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Shell from "../../../components/Shell";
 import BackLink from "../../../components/BackLink";
 import Skeleton from "../../../components/Skeleton";
+import { collapse } from "../../../components/motion/collapse";
+import SwipeRow from "../../../components/motion/SwipeRow";
 import ExpandingSearch from "../../../components/motion/ExpandingSearch";
 import SlidingTabs from "../../../components/motion/SlidingTabs";
 import { formatDuration, matchesQuery, type FeedbackItem } from "../../../lib/feedback";
@@ -37,8 +39,10 @@ export default function Feedbacks() {
 
   async function toggle(it: FeedbackItem) {
     setError(""); setInfo(""); setBusy(true);
+    const undo = await collapse(document.getElementById(`fb-${it.id}`), 12);
     const r = await api(`/feedbacks/${it.id}/resolve`, "POST", { resolved: !it.resolved });
     setBusy(false);
+    if (r.ok) setItems((cur) => cur?.filter((x) => x.id !== it.id) ?? cur); else undo();
     if (!r.ok) return setError("Não foi possível atualizar este feedback.");
     setInfo(it.resolved ? "Feedback reaberto." : "Feedback resolvido. Ele está na aba Resolvidos.");
     load(tab);
@@ -59,7 +63,7 @@ export default function Feedbacks() {
     <Shell me={me} logout={logout}>
       <BackLink />
       <h1>Feedbacks</h1>
-      <p className="muted">Sessões que os alunos concluíram, com o esforço e o comentário de cada uma. Resolver tira da fila; esse estado é só seu e o aluno não vê.</p>
+      <p className="muted">Arraste um cartão para a esquerda para resolver. Sessões que os alunos concluíram, com o esforço e o comentário de cada uma. Resolver tira da fila; esse estado é só seu e o aluno não vê.</p>
       {error && <p className="err" role="alert">{error}</p>}{info && <p className="okmsg" role="status">{info}</p>}
 
       <SlidingTabs label="Estado dos feedbacks" value={tab} onChange={setTab}
@@ -79,7 +83,9 @@ export default function Feedbacks() {
         <>
           <ul className="fb-list">
             {visible.slice(0, shown).map((it) => (
-              <li key={it.id} className="card fb-card">
+              <li key={it.id} id={`fb-${it.id}`}>
+                <SwipeRow label={it.resolved ? "Reabrir" : "Resolver"} disabled={busy} onSwipe={() => toggle(it)}>
+                <div className="card fb-card">
                 <div className="row between">
                   <b className="fb-name">{it.studentName}</b>
                   <span className="tag">Treino</span>
@@ -99,6 +105,8 @@ export default function Feedbacks() {
                   <Link className="btn ghost small" href={`/personal/treinos/${it.versionId}`}>Ver treino</Link>
                   <button type="button" className="btn ghost small" disabled={busy} onClick={() => toggle(it)}>{it.resolved ? "Reabrir" : "Resolver"}</button>
                 </div>
+                </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>

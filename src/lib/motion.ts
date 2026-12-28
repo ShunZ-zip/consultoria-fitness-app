@@ -23,3 +23,22 @@ export function tabIndexFor(key: string, current: number, total: number): number
   if (key === "End") return total - 1;
   return null;
 }
+
+/** Arrastar para o lado: a ação só dispara se o deslocamento passar de um terço da largura (no máximo 120 px). */
+export function swipeFires(dx: number, width: number): boolean {
+  return dx < 0 && -dx >= Math.min(120, width / 3);
+}
+
+/** Carrossel com profundidade: posição de um slide em relação ao ativo, pelo caminho mais curto (-1, 0, 1…). */
+export function depthOffset(index: number, active: number, total: number): number {
+  if (total <= 0) return 0;
+  const forward = ((index - active) % total + total) % total;
+  return forward > total / 2 ? forward - total : forward;
+}
+
+/** Iniciais do nome: primeira letra do primeiro e do último nome. */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}

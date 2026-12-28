@@ -1,6 +1,7 @@
 import routes from "fisiq:routes";
 import { withSitesDatabase } from "./server/sites-database";
 import { json } from "./server/http";
+import { OG_IMAGE, robotsTxt, sitemapXml } from "./lib/seo";
 
 type RouteHandler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 type Endpoint = [segments: string[], methods: Record<string, RouteHandler>];
@@ -52,10 +53,19 @@ export default {
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
 
+    // O domínio só é conhecido na hora do pedido, então os endereços absolutos são montados aqui.
+    if (url.pathname === "/robots.txt") return new Response(robotsTxt(url.origin), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (url.pathname === "/sitemap.xml") return new Response(sitemapXml(url.origin), { headers: { "content-type": "application/xml; charset=utf-8" } });
+
     const acceptsHtml = request.headers.get("accept")?.includes("text/html") ?? false;
     if (url.pathname === "/" || acceptsHtml) {
       const shellRequest = new Request(new URL("/index.html", url), { method: request.method, headers: request.headers });
-      return env.ASSETS.fetch(shellRequest);
+      const shell = await env.ASSETS.fetch(shellRequest);
+      if (!shell.ok || !shell.headers.get("content-type")?.includes("text/html")) return shell;
+      const html = (await shell.text()).replace(`content="${OG_IMAGE}"`, `content="${url.origin}${OG_IMAGE}"`);
+      const headers = new Headers(shell.headers);
+      for (const name of ["content-length", "content-encoding", "etag"]) headers.delete(name);
+      return new Response(request.method === "HEAD" ? null : html, { status: shell.status, headers });
     }
     return env.ASSETS.fetch(request);
   },

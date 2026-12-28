@@ -6,7 +6,7 @@ export interface ReferenceVideo { id: string; title: string; author: string }
 export const REFERENCE_VIDEOS: Record<string, ReferenceVideo> = {
   "Supino reto": {
     "id": "vunUexdi6NI",
-    "title": "3D Anatomy of the Barbell Bench Press | Chest & Triceps Muscle Activation💪🔥#PectoralisMajor#Triceps#",
+    "title": "3D Anatomy of the Barbell Bench Press | Chest & Triceps Muscle Activation#PectoralisMajor#Triceps#",
     "author": "Muscle Science 3D"
   },
   "Crucifixo": {
@@ -232,12 +232,12 @@ export const REFERENCE_VIDEOS: Record<string, ReferenceVideo> = {
   "Panturrilha em pé": {
     "id": "NNy8-kDjyXo",
     "title": "BIGGER CALVES: Standing vs Seated Calf Raise | Which One Builds More Muscle? | Dr. HealthoraCare",
-    "author": "🩺 Dr. HealthoraCare"
+    "author": "Dr. HealthoraCare"
   },
   "Panturrilha sentado": {
     "id": "NNy8-kDjyXo",
     "title": "BIGGER CALVES: Standing vs Seated Calf Raise | Which One Builds More Muscle? | Dr. HealthoraCare",
-    "author": "🩺 Dr. HealthoraCare"
+    "author": "Dr. HealthoraCare"
   },
   "Panturrilha no leg press": {
     "id": "cPt_Op0uh5k",

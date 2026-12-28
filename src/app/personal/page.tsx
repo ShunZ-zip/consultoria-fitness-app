@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icon from "../../components/Icon";
+import NoticeStack, { type Notice } from "../../components/motion/NoticeStack";
 import Shell from "../../components/Shell";
 import { api, useMe } from "../../lib/client";
 import { GENDERS } from "../../lib/studentProfile";
@@ -38,6 +39,8 @@ export default function Personal() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [attn, setAttn] = useState<Attn[]>([]);
+  const [openFb, setOpenFb] = useState(0);
+  const [unread, setUnread] = useState(0);
   const [weight, setWeight] = useState(0.5);
   const [name, setName] = useState("");
   const [extra, setExtra] = useState({ birthDate: "", phone: "", gender: "", anamnesisTemplateId: "" });
@@ -58,6 +61,20 @@ export default function Personal() {
     if (ck.ok) setAttn(ck.data);
   }, []);
   useEffect(() => { if (me) load(); }, [me, load]);
+  useEffect(() => {
+    if (!me) return;
+    api("/feedbacks/count").then((r) => { if (r.ok) setOpenFb(r.data.open); });
+    api("/chat/unread").then((r) => { if (r.ok) setUnread(r.data.count); });
+  }, [me]);
+
+  const notices: Notice[] = [
+    ...attn.filter((x) => x.priority > 0 || x.overdue).map((x) => ({
+      id: x.studentId, title: `Check-in de ${x.name}`, href: `/personal/alunos/${x.studentId}`,
+      detail: x.flags.length ? x.flags.map((f) => f.reason).join(" · ") : x.last ? "check-in atrasado" : "ainda não respondeu",
+    })),
+    ...(openFb > 0 ? [{ id: "feedbacks", title: "Feedbacks", href: "/personal/feedbacks", detail: `${openFb} ${openFb === 1 ? "treino para revisar" : "treinos para revisar"}` }] : []),
+    ...(unread > 0 ? [{ id: "chat", title: "Mensagens", href: "/personal/chat", detail: `${unread} ${unread === 1 ? "mensagem não lida" : "mensagens não lidas"}` }] : []),
+  ];
 
   async function invite(e: FormEvent) {
     e.preventDefault(); setError(""); setLink("");
@@ -79,20 +96,7 @@ export default function Personal() {
   return (
     <Shell me={me} logout={logout}>
       <h1>Seus alunos</h1>
-      {attn.some((x) => x.priority > 0 || x.overdue) && (
-        <div className="card" data-testid="attention">
-          <b className="hf" style={{ fontSize: 12, letterSpacing: ".1em" }}>Check-ins que pedem atenção</b>
-          {attn.filter((x) => x.priority > 0 || x.overdue).map((x) => (
-            <div className="row between" key={x.studentId} style={{ padding: "6px 0", borderTop: "1px solid var(--line)", marginTop: 6 }}>
-              <Link href={`/personal/alunos/${x.studentId}`}>{x.name}</Link>
-              <span className="row">
-                {x.flags.map((f) => <span key={f.id} className={`tag ${f.level === "alert" ? "pub" : ""}`}>{f.reason}</span>)}
-                {x.priority === 0 && x.overdue && <span className="muted">{x.last ? "check-in atrasado" : "ainda não respondeu"}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack label="Avisos" notices={notices} />
 
       <div className="card">
         <form onSubmit={invite}>

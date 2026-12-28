@@ -1,6 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import LegalLinks from "../../../components/LegalLinks";
 import SmoothInput from "../../../components/SmoothInput";
 import Stage from "../../../components/Stage";
 import Wordmark from "../../../components/Wordmark";
@@ -51,6 +52,7 @@ export default function Convite() {
         {error && <p className="err">{error}</p>}
         <div style={{ marginTop: 14 }}><button className="btn" disabled={busy}>Criar meu acesso</button></div>
       </form>
+      <LegalLinks />
     </Stage>
   );
 }

@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import Icon from "../../../components/Icon";
+import AvatarFan from "../../../components/motion/AvatarFan";
+import { collapse } from "../../../components/motion/collapse";
 import HoldButton from "../../../components/motion/HoldButton";
 import Shell from "../../../components/Shell";
 import { api, useMe } from "../../../lib/client";
@@ -22,6 +24,7 @@ export default function Organizacao() {
   const [draft, setDraft] = useState({ title: "", tag: "Outro" as TaskTag, studentId: "", dueDate: "" });
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ status: TaskStatus; index: number } | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
   const rects = useRef<Map<string, DOMRect>>(new Map());
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -86,8 +89,10 @@ export default function Organizacao() {
   }
   async function remove(t: Task) {
     setError(""); setInfo("");
+    const undo = await collapse(boardRef.current?.querySelector<HTMLElement>(`[data-task="${t.id}"]`) ?? null);
     const r = await api(`/tasks/${t.id}`, "DELETE");
-    if (!r.ok) return setError("Não foi possível excluir."); setInfo("Tarefa excluída."); load();
+    if (!r.ok) { undo(); return setError("Não foi possível excluir."); }
+    setTasks((cur) => cur.filter((x) => x.id !== t.id)); setInfo("Tarefa excluída."); load();
   }
   async function accept(s: Suggestion) {
     setError(""); setInfo("");
@@ -97,6 +102,8 @@ export default function Organizacao() {
   }
 
   const col = (s: TaskStatus) => tasks.filter((t) => t.status === s).sort((a, b) => a.position - b.position);
+  const people = students.map((s) => ({ ...s, count: tasks.filter((t) => t.studentId === s.id && t.status !== "done").length })).filter((s) => s.count > 0);
+  const focused = people.some((p) => p.id === focus) ? focus : null;
   const studentSelect = (value: string, on: (v: string) => void, id: string) => (
     <select id={id} value={value} onChange={(e) => on(e.target.value)}><option value="">Sem aluno</option>{students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
   );
@@ -118,6 +125,8 @@ export default function Organizacao() {
         <button className="btn"><Icon name="check" /> Adicionar</button>
       </form>
 
+      <AvatarFan label="Alunos com tarefa em aberto" people={people} selected={focused} onSelect={setFocus} />
+
       <div className="board" ref={boardRef}>
         {TASK_STATUSES.map((status) => {
           const items = col(status);
@@ -130,8 +139,8 @@ export default function Organizacao() {
               <h2 id={`col-${status}`} className="board-h">{STATUS_LABEL[status]} <span className="count" aria-label={`${items.length} tarefa(s)`}>{items.length}</span></h2>
               {items.length === 0 && <p className="muted board-empty">{EMPTY_HINT[status]}</p>}
               {items.map((t) => (
-                <article key={t.id} data-task={t.id} className={`tcard${dragId === t.id ? " dragging" : ""}`} draggable={editing !== t.id}
-                  onDragStart={(e) => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; setDragId(t.id); }}
+                <article key={t.id} data-task={t.id} className={`tcard${dragId === t.id ? " dragging" : ""}${focused && t.studentId !== focused ? " dim" : ""}`} draggable={editing !== t.id}
+                  onDragStart={(e) => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; requestAnimationFrame(() => setDragId(t.id)); }}
                   onDragEnd={() => { setDragId(null); setOver(null); }}>
                   {editing === t.id ? (
                     <form onSubmit={(e) => saveEdit(e, t.id)} aria-label={`Editar ${t.title}`}>
