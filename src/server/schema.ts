@@ -564,6 +564,20 @@ export const MIGRATION_18_SQL = `
 alter table programs add column if not exists deleted_at timestamptz;
 `;
 
+// Aluno em mais de uma consultoria: o vínculo passa a ser (usuário, consultoria) e a sessão guarda a consultoria ativa.
+// O personal continua dono de uma única consultoria. Permissões e cadastro do aluno passam a ser por consultoria.
+export const MIGRATION_19_SQL = `
+alter table memberships add column if not exists created_at timestamptz not null default now();
+alter table memberships drop constraint if exists memberships_pkey;
+alter table memberships add constraint memberships_pkey primary key (user_id, consultancy_id);
+create unique index if not exists one_trainer_membership on memberships (user_id) where role = 'trainer';
+alter table sessions add column if not exists consultancy_id uuid references consultancies(id);
+alter table student_permissions drop constraint if exists student_permissions_pkey;
+alter table student_permissions add constraint student_permissions_pkey primary key (student_id, consultancy_id);
+alter table student_profiles drop constraint if exists student_profiles_pkey;
+alter table student_profiles add constraint student_profiles_pkey primary key (user_id, consultancy_id);
+`;
+
 // Catálogo oficial inicial (nomes e músculos provisórios; vídeos de referência em src/lib/referenceVideos.ts).
 // Taxonomia muscular PROVISÓRIA: o documento deixa a taxonomia e a ponderação para validação.
 export interface OfficialExercise { name: string; equipment: string; primary: string[]; secondary: string[] }

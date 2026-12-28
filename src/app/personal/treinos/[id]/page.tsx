@@ -9,7 +9,7 @@ import PopMenu from "../../../../components/motion/PopMenu";
 import SlidingTabs from "../../../../components/motion/SlidingTabs";
 import Shell from "../../../../components/Shell";
 import SideDemo from "../../../../components/SideDemo";
-import StudentPreview, { type PreviewExercise } from "../../../../components/StudentPreview";
+import StudentPreview from "../../../../components/StudentPreview";
 import { api, diffClass, fmtDiff, useMe } from "../../../../lib/client";
 import { prescribedText, SET_TYPE_LABEL, type PrescribedSetView } from "../../../../lib/format";
 import type { MuscleVolume } from "../../../../lib/volume";
@@ -26,6 +26,11 @@ interface Adaptations {
   substitutions: { prescribed: string; performed: string }[];
   extraExercises: { name: string; sets: DoneSet[] }[];
   extraSets: (DoneSet & { exerciseName: string; performedName: string | null })[];
+}
+interface PreviewExercise {
+  id: string; exerciseId?: string; name: string; combinationId?: string | null;
+  alternatives?: { id: string; name: string }[];
+  sets: (PrescribedSetView & { id: string; position: number })[];
 }
 interface Cmp {
   version: {
@@ -157,7 +162,7 @@ export default function Treino() {
             { k: "treino", l: "Treino" }, { k: "aluno", l: "Visão do aluno" }, ...(published ? [{ k: "resultados" as const, l: "Resultados" }] : []),
           ]} />
 
-          {tab === "aluno" && <StudentPreview studentId={v.studentId} studentName={v.studentName} name={v.name} exercises={v.exercises} />}
+          {tab === "aluno" && <StudentPreview versionId={id} studentId={v.studentId} studentName={v.studentName} />}
 
           {tab === "treino" && (
             <div className="workout-layout">

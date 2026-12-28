@@ -183,7 +183,7 @@ export const listStudentAssessments = route(async (ctx) => {
 
 export const myAssessments = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
-  const { rows } = await ctx.db.query(`select ${LIST_COLS} from assessments where student_id = $1 order by created_at desc`, [a.userId]);
+  const { rows } = await ctx.db.query(`select ${LIST_COLS} from assessments where student_id = $1 and consultancy_id = $2 order by created_at desc`, [a.userId, a.consultancyId]);
   return json(rows);
 });
 
@@ -193,14 +193,14 @@ export const getAssessment = route(async (ctx) => {
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   const { rows } = await ctx.db.query<{ id: string; student_id: string; template_id: string; template_name: string; fields: Field[]; answers: Record<string, any> | null; status: string; filled_by: string | null; created_at: string; submitted_at: string | null }>(
     `select id, student_id, template_id, template_name, fields, answers, status, filled_by, created_at, submitted_at from assessments
-      where id = $1 and (($2 = 'trainer' and consultancy_id = $3) or ($2 = 'student' and student_id = $4))`,
+      where id = $1 and (($2 = 'trainer' and consultancy_id = $3) or ($2 = 'student' and student_id = $4 and consultancy_id = $3))`,
     [ctx.params.id, a.role, a.consultancyId, a.userId]);
   const r = rows[0]; if (!r) notFound();
   let deltas: Record<string, number | null> | null = null;
   if (r.answers) {
     const prev = (await ctx.db.query<{ answers: Record<string, any> }>(
-      `select answers from assessments where student_id = $1 and template_id = $2 and status = 'done' and submitted_at < $3 and id <> $4 order by submitted_at desc limit 1`,
-      [r.student_id, r.template_id, r.submitted_at, r.id])).rows[0];
+      `select answers from assessments where student_id = $1 and template_id = $2 and status = 'done' and submitted_at < $3 and id <> $4 and consultancy_id = $5 order by submitted_at desc limit 1`,
+      [r.student_id, r.template_id, r.submitted_at, r.id, a.consultancyId])).rows[0];
     deltas = numericDeltas(r.fields, r.answers, prev?.answers ?? null);
   }
   if (a.role === "trainer") await audit(ctx.db, a, "assessment.view", { assessmentId: r.id, studentId: r.student_id });
@@ -211,7 +211,7 @@ export const submitAssessment = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   const input = await body(ctx, z.object({ answers: z.record(z.string(), z.unknown()) }));
-  const r = (await ctx.db.query<{ id: string; fields: Field[]; status: string }>("select id, fields, status from assessments where id = $1 and student_id = $2", [ctx.params.id, a.userId])).rows[0];
+  const r = (await ctx.db.query<{ id: string; fields: Field[]; status: string }>("select id, fields, status from assessments where id = $1 and student_id = $2 and consultancy_id = $3", [ctx.params.id, a.userId, a.consultancyId])).rows[0];
   if (!r) notFound();
   if (r.status !== "pending") throw new HttpError(409, "Esta avaliação já foi respondida");
   const v = validateAnswers(r.fields, input.answers);
@@ -240,7 +240,7 @@ export const getMyCheckin = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
   const cfg = await effectiveConfig(ctx.db, a.consultancyId, a.userId);
   const last = (await ctx.db.query<{ id: string; created_at: string; answers: any; flags: Flag[] }>(
-    "select id, created_at, answers, flags from checkins where student_id = $1 order by created_at desc limit 1", [a.userId])).rows[0] ?? null;
+    "select id, created_at, answers, flags from checkins where student_id = $1 and consultancy_id = $2 order by created_at desc limit 1", [a.userId, a.consultancyId])).rows[0] ?? null;
   const due = dueStatus(last ? new Date(last.created_at).toISOString() : null, cfg.frequencyDays, new Date());
   return json({ questions: questionsFor(cfg.questionIds), frequencyDays: cfg.frequencyDays, ...due, last: last && { id: last.id, createdAt: last.created_at, answers: last.answers }, disclaimer: DISCLAIMER });
 });
@@ -255,7 +255,7 @@ export const postMyCheckin = route(async (ctx) => {
   await ctx.db.query(
     "insert into checkins (id, consultancy_id, student_id, answers, flags) values ($1,$2,$3,$4::jsonb,$5::jsonb) on conflict (id) do nothing",
     [id, a.consultancyId, a.userId, JSON.stringify(v.clean), JSON.stringify(computeFlags(v.clean))]);
-  const mine = await ctx.db.query("select 1 from checkins where id = $1 and student_id = $2", [id, a.userId]);
+  const mine = await ctx.db.query("select 1 from checkins where id = $1 and student_id = $2 and consultancy_id = $3", [id, a.userId, a.consultancyId]);
   if (mine.rows.length === 0) notFound(); // id de outro aluno
   return json({ id }, 201);
 });
@@ -350,9 +350,9 @@ export const postMessage = route(async (ctx) => {
   const sid = await threadOwner(ctx, a);
   const input = await body(ctx, z.object({ id: uuid.optional(), body: z.string().trim().min(1).max(MAX_MSG), exerciseId: uuid.nullish() }));
   const id = input.id ?? uid();
-  const existing = await ctx.db.query<{ sender_id: string; student_id: string }>("select sender_id, student_id from messages where id = $1", [id]);
+  const existing = await ctx.db.query<{ sender_id: string; student_id: string; consultancy_id: string }>("select sender_id, student_id, consultancy_id from messages where id = $1", [id]);
   if (existing.rows[0]) { // reenvio com o mesmo id: não duplica; id alheio: não encontrado
-    if (existing.rows[0].sender_id !== a.userId || existing.rows[0].student_id !== sid) notFound();
+    if (existing.rows[0].sender_id !== a.userId || existing.rows[0].student_id !== sid || existing.rows[0].consultancy_id !== a.consultancyId) notFound();
     return json({ id }, 200);
   }
   const recent = await ctx.db.query<{ n: number }>("select count(*)::int as n from messages where sender_id = $1 and created_at > now() - interval '1 minute'", [a.userId]);
@@ -389,8 +389,8 @@ export const unreadCount = route(async (ctx) => {
   const a = await requireActor(ctx);
   const { rows } = await ctx.db.query<{ n: number }>(
     a.role === "student"
-      ? "select count(*)::int as n from messages where student_id = $1 and sender_id <> $1 and read_at is null"
+      ? "select count(*)::int as n from messages where student_id = $1 and consultancy_id = $2 and sender_id <> $1 and read_at is null"
       : "select count(*)::int as n from messages where consultancy_id = $1 and sender_id = student_id and read_at is null",
-    a.role === "student" ? [a.userId] : [a.consultancyId]);
+    a.role === "student" ? [a.userId, a.consultancyId] : [a.consultancyId]);
   return json({ count: rows[0].n });
 });

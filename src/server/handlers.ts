@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  clearCookie, createSession, hashPassword, newToken, sessionCookie, sha256, uid, verifyPassword,
+  clearCookie, createSession, getActor, hashPassword, newToken, readCookie, SESSION_COOKIE, sessionCookie, sha256, uid, verifyPassword,
 } from "./auth";
 import type { Actor } from "./auth";
 import type { Db } from "./db";
@@ -65,16 +65,30 @@ export const me = route(async (ctx) => {
   return json({ id: a.userId, name: a.name, email: a.email, role: a.role, consultancyName: rows[0]?.name });
 });
 
-/** Consultorias da própria conta (hoje cada conta pertence a uma só). */
+/** Consultorias da própria conta; `active` marca a que a sessão está usando. */
 export const myConsultancies = route(async (ctx) => {
   const a = await requireActor(ctx);
   const { rows } = await ctx.db.query(
-    `select c.id, c.name,
+    `select c.id, c.name, (c.id = $2) as active,
             (select u.name from memberships t join users u on u.id = t.user_id
               where t.consultancy_id = c.id and t.role = 'trainer' limit 1) as "trainerName"
        from memberships m join consultancies c on c.id = m.consultancy_id
-      where m.user_id = $1 order by c.name`, [a.userId]);
+      where m.user_id = $1 order by c.name`, [a.userId, a.consultancyId]);
   return json(rows);
+});
+
+function sessionToken(req: Request): string | null {
+  return readCookie(req, SESSION_COOKIE);
+}
+
+/** Troca a consultoria ativa desta sessão. Só entre as da própria conta. */
+export const selectConsultancy = route(async (ctx) => {
+  const a = await requireActor(ctx);
+  const input = await body(ctx, z.object({ consultancyId: uuid }));
+  const mine = await ctx.db.query("select 1 from memberships where user_id = $1 and consultancy_id = $2", [a.userId, input.consultancyId]);
+  if (mine.rows.length === 0) notFound();
+  await ctx.db.query("update sessions set consultancy_id = $2 where token_hash = $1", [sha256(sessionToken(ctx.req)!), input.consultancyId]);
+  return json({ ok: true });
 });
 
 // -------------------------------------------------------------------- Convites
@@ -126,13 +140,42 @@ export const listInvites = route(async (ctx) => {
 export const getInvite = route(async (ctx) => {
   const inv = await findValidInvite(ctx.db, ctx.params.token ?? "");
   if (!inv) throw new HttpError(404, "Convite inválido ou expirado");
-  return json({ studentName: inv.student_name, consultancyName: inv.consultancy_name });
+  const a = await getActor(ctx.db, ctx.req);
+  let account: { name: string; email: string; role: string; member: boolean } | null = null;
+  if (a) {
+    const member = await ctx.db.query("select 1 from memberships where user_id = $1 and consultancy_id = $2", [a.userId, inv.consultancy_id]);
+    account = { name: a.name, email: a.email, role: a.role, member: member.rows.length > 0 };
+  }
+  return json({ studentName: inv.student_name, consultancyName: inv.consultancy_name, account });
 });
 
+/**
+ * Aceite do convite, de três formas:
+ *  - conta nova: nome, e-mail e senha;
+ *  - conta de aluno que já existe: e-mail e senha dela;
+ *  - já conectado como aluno: corpo vazio (entra com a conta da sessão).
+ */
 export const acceptInvite = route(async (ctx) => {
-  const input = await body(ctx, z.object({ name, email, password }));
-  const hash = await hashPassword(input.password);
-  const userId = uid();
+  const input = await body(ctx, z.object({ name: name.optional(), email: email.optional(), password: z.string().min(1).max(200).optional() }));
+  const logged = input.email ? null : await getActor(ctx.db, ctx.req);
+  let userId = logged?.userId ?? "";
+  let created: { name: string; email: string; hash: string } | null = null;
+  if (!logged) {
+    if (!input.email || !input.password) throw new HttpError(400, "Informe e-mail e senha");
+    const { rows } = await ctx.db.query<{ id: string; password_hash: string }>("select id, password_hash from users where email = $1", [input.email]);
+    if (rows[0]) {
+      if (!(await verifyPassword(input.password, rows[0].password_hash))) {
+        throw new HttpError(409, "E-mail já cadastrado. Para entrar nesta consultoria, use a senha dessa conta.");
+      }
+      userId = rows[0].id;
+    } else {
+      if (!input.name) throw new HttpError(400, "Informe seu nome");
+      if (input.password.length < 8) throw new HttpError(400, "Senha com no mínimo 8 caracteres");
+      userId = uid();
+      created = { name: input.name, email: input.email, hash: await hashPassword(input.password) };
+    }
+  }
+  let consultancyId = "";
   try {
     await ctx.db.transaction(async (tx) => {
       const found = await tx.query<{ id: string; consultancy_id: string; created_by: string; birth_date: string | null; phone: string | null; gender: string | null; anamnesis_template_id: string | null }>(
@@ -142,16 +185,21 @@ export const acceptInvite = route(async (ctx) => {
       );
       const inv = found.rows[0];
       if (!inv) throw new HttpError(404, "Convite inválido ou expirado");
+      consultancyId = inv.consultancy_id;
+      if (!created) {
+        const mine = await tx.query<{ consultancy_id: string; role: string }>("select consultancy_id, role from memberships where user_id = $1", [userId]);
+        // Recusas não consomem o convite.
+        if (mine.rows.some((m) => m.role === "trainer")) throw new HttpError(409, "Conta de personal não aceita convite de aluno. Use outra conta.");
+        if (mine.rows.some((m) => m.consultancy_id === inv.consultancy_id)) throw new HttpError(409, "Você já faz parte desta consultoria");
+      }
       // Marca como usado primeiro; uso único mesmo com requisições simultâneas.
       const used = await tx.query("update invites set used_at = now() where id = $1 and used_at is null returning id", [inv.id]);
       if (used.rows.length === 0) throw new HttpError(404, "Convite inválido ou expirado");
-      await tx.query("insert into users (id, email, name, password_hash) values ($1,$2,$3,$4)", [
-        userId, input.email, input.name, hash,
-      ]);
-      await tx.query("insert into memberships (user_id, consultancy_id, role) values ($1,$2,'student')", [
-        userId, inv.consultancy_id,
-      ]);
-      // Dados cadastrais informados pelo personal no convite.
+      if (created) {
+        await tx.query("insert into users (id, email, name, password_hash) values ($1,$2,$3,$4)", [userId, created.email, created.name, created.hash]);
+      }
+      await tx.query("insert into memberships (user_id, consultancy_id, role) values ($1,$2,'student')", [userId, inv.consultancy_id]);
+      // Dados cadastrais informados pelo personal no convite (são desta consultoria).
       if (inv.birth_date || inv.phone || inv.gender) {
         await tx.query("insert into student_profiles (user_id, consultancy_id, birth_date, phone, gender) values ($1,$2,$3,$4,$5)",
           [userId, inv.consultancy_id, inv.birth_date, inv.phone, inv.gender]);
@@ -171,7 +219,12 @@ export const acceptInvite = route(async (ctx) => {
     if (String(e).includes("duplicate key")) throw new HttpError(409, "E-mail já cadastrado");
     throw e;
   }
-  const token = await createSession(ctx.db, userId);
+  // A sessão nova já abre na consultoria do convite; a sessão anterior (se havia) passa para ela também.
+  if (logged) {
+    await ctx.db.query("update sessions set consultancy_id = $2 where token_hash = $1", [sha256(sessionToken(ctx.req)!), consultancyId]);
+    return json({ ok: true }, 201);
+  }
+  const token = await createSession(ctx.db, userId, consultancyId);
   return json({ ok: true }, 201, { "set-cookie": sessionCookie(token) });
 });
 
@@ -222,10 +275,10 @@ export async function loadVersion(db: Db, actor: Actor, versionId: string): Prom
        join users u on u.id = p.student_id
       where pv.id = $1
         and ( ($2 = 'trainer' and p.consultancy_id = $3)
-           or ($2 = 'student' and p.student_id = $4 and pv.status = 'published' and (
+           or ($2 = 'student' and p.student_id = $4 and p.consultancy_id = $3 and pv.status = 'published' and (
                  pv.version = (select max(x.version) from program_versions x
                                 where x.program_id = pv.program_id and x.status = 'published')
-                 or coalesce((select (sp.perms->>'viewHistory')::boolean from student_permissions sp where sp.student_id = $4), true)
+                 or coalesce((select (sp.perms->>'viewHistory')::boolean from student_permissions sp where sp.student_id = $4 and sp.consultancy_id = $3), true)
                  or exists (select 1 from workout_logs wl where wl.version_id = pv.id and wl.student_id = $4))
                -- treino excluído só continua abrindo para quem já registrou nele
                and (p.deleted_at is null or exists (select 1 from workout_logs wd where wd.version_id = pv.id and wd.student_id = $4))) )`,
@@ -576,10 +629,10 @@ export const listVersions = route(async (ctx) => {
        join programs p on p.id = pv.program_id
        join users u on u.id = p.student_id
       where p.deleted_at is null and ( ($1 = 'trainer' and p.consultancy_id = $2)
-           or ($1 = 'student' and p.student_id = $3 and pv.status = 'published'
+           or ($1 = 'student' and p.student_id = $3 and p.consultancy_id = $2 and pv.status = 'published'
                and ( pv.version = (select max(x.version) from program_versions x
                                     where x.program_id = pv.program_id and x.status = 'published')
-                     or coalesce((select (sp.perms->>'viewHistory')::boolean from student_permissions sp where sp.student_id = $3), true) )
+                     or coalesce((select (sp.perms->>'viewHistory')::boolean from student_permissions sp where sp.student_id = $3 and sp.consultancy_id = $2), true) )
                and ( p.routine_id is null or exists (
                      select 1 from routines r where r.id = p.routine_id and r.status = 'active'
                         and (r.visibility = 'always' or r.starts_on is null or r.starts_on <= $4)
@@ -689,27 +742,27 @@ export const listAudit = route(async (ctx) => {
 
 // ------------------------------------------------------ Permissões do aluno (opção C)
 
-export async function getPerms(db: Q, studentId: string): Promise<Permissions> {
+export async function getPerms(db: Q, consultancyId: string, studentId: string): Promise<Permissions> {
   const { rows } = await db.query<{ perms: Partial<Permissions> }>(
-    "select perms from student_permissions where student_id = $1", [studentId]);
+    "select perms from student_permissions where student_id = $1 and consultancy_id = $2", [studentId, consultancyId]);
   return mergePermissions(rows[0]?.perms);
 }
 
 /** Bloqueia (403) a ação do aluno se o personal não liberou a permissão. */
 export async function requirePerm(db: Q, a: Actor, key: PermKey) {
-  if (!(await getPerms(db, a.userId))[key]) throw new HttpError(403, "O personal não liberou esta alteração para você");
+  if (!(await getPerms(db, a.consultancyId, a.userId))[key]) throw new HttpError(403, "O personal não liberou esta alteração para você");
 }
 
 export const getMyPermissions = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
-  return json(await getPerms(ctx.db, a.userId));
+  return json(await getPerms(ctx.db, a.consultancyId, a.userId));
 });
 
 export const getStudentPermissions = route(async (ctx) => {
   const a = await requireActor(ctx, "trainer");
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   await assertStudent(ctx.db, a, ctx.params.id);
-  return json(await getPerms(ctx.db, ctx.params.id));
+  return json(await getPerms(ctx.db, a.consultancyId, ctx.params.id));
 });
 
 const permissionsInput = z.object(Object.fromEntries(PERMISSION_KEYS.map((k) => [
@@ -721,13 +774,13 @@ export const putStudentPermissions = route(async (ctx) => {
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   await assertStudent(ctx.db, a, ctx.params.id);
   const update = (await body(ctx, permissionsInput)) as Partial<Permissions>;
-  const before = await getPerms(ctx.db, ctx.params.id);
+  const before = await getPerms(ctx.db, a.consultancyId, ctx.params.id);
   const input = { ...update, downloadPdf: update.downloadPdf ?? before.downloadPdf } as Permissions;
   const changed = Object.fromEntries(PERMISSION_KEYS.filter((k) => before[k] !== input[k]).map((k) => [k, { from: before[k], to: input[k] }]));
   await ctx.db.transaction(async (tx) => {
     await tx.query(
       `insert into student_permissions (student_id, consultancy_id, perms) values ($1,$2,$3::jsonb)
-       on conflict (student_id) do update set perms = excluded.perms, updated_at = now()`,
+       on conflict (student_id, consultancy_id) do update set perms = excluded.perms, updated_at = now()`,
       [ctx.params.id, a.consultancyId, JSON.stringify(input)]);
     if (Object.keys(changed).length > 0) await audit(tx, a, "student.permissions", { studentId: ctx.params.id, changed });
   });
@@ -791,8 +844,22 @@ export const listLogs = route(async (ctx) => {
   return json(await loadLogs(ctx.db, v.id, a.role === "student" ? a.userId : null));
 });
 
+/**
+ * Gravação do treino: a consultoria é a do próprio treino, não a que está aberta agora. Assim o que ficou na fila
+ * offline não se perde se o aluno trocar de consultoria. Só vale para treino dele, em consultoria de que participa.
+ */
+async function actorForVersion(db: Db, a: Actor, versionId: string): Promise<Actor> {
+  if (!uuid.safeParse(versionId).success) notFound();
+  const { rows } = await db.query<{ consultancy_id: string }>(
+    `select p.consultancy_id from program_versions pv join programs p on p.id = pv.program_id
+       join memberships m on m.consultancy_id = p.consultancy_id and m.user_id = p.student_id and m.role = 'student'
+      where pv.id = $1 and p.student_id = $2`, [versionId, a.userId]);
+  if (!rows[0]) notFound();
+  return { ...a, consultancyId: rows[0].consultancy_id };
+}
+
 export const startLog = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
+  const a = await actorForVersion(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const v = await loadVersion(ctx.db, a, ctx.params.id);
   const input = await body(ctx, z.object({ id: uuid.optional(), startedAt: z.string().datetime().optional() }));
   const id = input.id ?? uid();
@@ -817,19 +884,19 @@ export const startLog = route(async (ctx) => {
   return json({ id: rows[0].id, startedAt: rows[0].started_at, finishedAt: rows[0].finished_at }, 200);
 });
 
-async function ownLog(db: Db, a: Actor, logId: string): Promise<LogRow> {
+/** Registro do próprio aluno, já com o ator na consultoria a que ele pertence. */
+async function ownLog(db: Db, a: Actor, logId: string): Promise<{ log: LogRow; actor: Actor }> {
   if (!uuid.safeParse(logId).success) notFound();
   const { rows } = await db.query<LogRow>(
     `select ${LOG_COLS} from workout_logs where id = $1 and student_id = $2`,
     [logId, a.userId],
   );
   if (!rows[0]) notFound();
-  return rows[0];
+  return { log: rows[0], actor: await actorForVersion(db, a, rows[0].version_id) };
 }
 
 export const putExerciseCompletion = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const input = await body(ctx, z.object({ exerciseIds: z.array(uuid).min(1).max(2), completed: z.boolean() }));
   const ids = [...new Set(input.exerciseIds)];
   const valid = await ctx.db.query(
@@ -864,8 +931,7 @@ const loggedInput = z.object({
 
 /** Idempotente: o id da série é gerado pelo cliente; reenviar não duplica. */
 export const putLoggedSet = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const setId = ctx.params.setId ?? "";
   if (!uuid.safeParse(setId).success) throw new HttpError(400, "Id de série inválido");
   const input = await body(ctx, loggedInput);
@@ -923,8 +989,7 @@ export const putLoggedSet = route(async (ctx) => {
 });
 
 export const finishLog = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const input = await body(ctx, z.object({ note: z.string().max(1000).nullish(), effort: z.number().int().min(1).max(8).nullish() }));
   await ctx.db.query(
     "update workout_logs set finished_at = coalesce(finished_at, now()), note = coalesce($2, note), effort = coalesce($3, effort) where id = $1",
@@ -937,8 +1002,7 @@ export const finishLog = route(async (ctx) => {
 
 /** Reordenar exercícios na sessão. A ordem prescrita não muda; a escolhida fica no registro. */
 export const putOrder = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const input = await body(ctx, z.object({ order: z.array(uuid).min(1).max(60) }));
   await requirePerm(ctx.db, a, "reorder");
   const ve = await ctx.db.query<{ id: string }>("select id from version_exercises where version_id = $1", [log.version_id]);
@@ -953,8 +1017,7 @@ export const putOrder = route(async (ctx) => {
 
 /** Substituir um exercício: alternativa autorizada, ou qualquer da biblioteca com a permissão livre. */
 export const putSubstitution = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const veId = ctx.params.veId ?? "";
   if (!uuid.safeParse(veId).success) notFound();
   const input = await body(ctx, z.object({ exerciseId: uuid.nullable() }));
@@ -966,7 +1029,7 @@ export const putSubstitution = route(async (ctx) => {
     await ctx.db.query("delete from log_substitutions where log_id = $1 and version_exercise_id = $2", [log.id, veId]);
     return json({ versionExerciseId: veId, exerciseId: null });
   }
-  const perms = await getPerms(ctx.db, a.userId);
+  const perms = await getPerms(ctx.db, a.consultancyId, a.userId);
   const authorized = ve.rows[0].alternative_ids.includes(input.exerciseId);
   if (!(perms.substituteFree || (authorized && perms.substituteAuthorized))) {
     throw new HttpError(403, authorized ? "O personal não liberou a substituição de exercícios" : "Este exercício não está entre as alternativas autorizadas");
@@ -983,8 +1046,7 @@ export const putSubstitution = route(async (ctx) => {
 
 /** Incluir um exercício extra na sessão (idempotente pelo id do cliente). */
 export const postExtraExercise = route(async (ctx) => {
-  const a = await requireActor(ctx, "student");
-  const log = await ownLog(ctx.db, a, ctx.params.id);
+  const { log, actor: a } = await ownLog(ctx.db, await requireActor(ctx, "student"), ctx.params.id);
   const input = await body(ctx, z.object({ id: uuid.optional(), exerciseId: uuid }));
   const id = input.id ?? uid();
   const existing = await ctx.db.query<{ log_id: string; exercise_id: string; exercise_name: string; position: number }>(

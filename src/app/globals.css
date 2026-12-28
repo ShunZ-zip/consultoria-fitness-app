@@ -670,11 +670,15 @@ html[data-theme="dark"] .pk-dialog, html[data-theme="dark"] .pk-drawer, html[dat
 .student-phone .training-exercise-grid:not(:has(.side-demo.open)) { grid-template-columns: minmax(0, 1fr) 34%; }
 .student-phone .training-exercise-grid:has(.side-demo.open) { grid-template-columns: minmax(0, 1fr); }
 .student-phone .logset label { display: block; margin: 0; }
+/* dentro da moldura vale o layout de celular, mesmo em tela grande */
+.student-phone .logset { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)) !important; }
+.student-phone .logset .ref, .student-phone .logset > button { grid-column: 1 / -1; }
 @media (max-width: 720px) { .workout-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Aluno: escolha da consultoria e pendências do início */
 .consult { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-width: 460px; padding-top: 48px; padding-bottom: 48px; }
 .consult > .btn { align-self: flex-start; }
+button.consult-card { width: 100%; font: inherit; text-align: left; cursor: pointer; }
 .consult-card, .todo { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; }
 .consult-card b, .consult-card .muted, .todo b, .todo .muted { display: block; }
 .todo-list { list-style: none; margin: 0; padding: 0; }

@@ -7,6 +7,8 @@ export interface Me { id: string; name: string; email: string; role: "trainer" |
 
 /** Apaga o cache offline de dados (ao entrar e ao sair). A fila de envios pendentes NÃO é apagada. */
 export async function clearOfflineCache() {
+  // respostas guardadas pelo próprio app (apiCached); a fila de envios usa outra chave
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("cache:")) localStorage.removeItem(k); } catch { /* sem armazenamento */ }
   try { if ("caches" in window) await caches.delete("cf-v1"); } catch { /* sem suporte */ }
 }
 

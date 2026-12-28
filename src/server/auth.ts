@@ -42,11 +42,11 @@ export function newToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-export async function createSession(db: Db, userId: string): Promise<string> {
+export async function createSession(db: Db, userId: string, consultancyId: string | null = null): Promise<string> {
   const token = newToken();
   await db.query(
-    "insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + ($3 || ' days')::interval)",
-    [sha256(token), userId, String(SESSION_DAYS)],
+    "insert into sessions (token_hash, user_id, expires_at, consultancy_id) values ($1, $2, now() + ($3 || ' days')::interval, $4)",
+    [sha256(token), userId, String(SESSION_DAYS), consultancyId],
   );
   return token;
 }
@@ -70,7 +70,12 @@ export async function getActor(db: Db, req: Request): Promise<Actor | null> {
     `select u.id as user_id, u.name, u.email, m.consultancy_id, m.role
        from sessions s
        join users u on u.id = s.user_id
-       join memberships m on m.user_id = u.id
+       join lateral (
+         -- consultoria ativa da sessão; sem escolha (ou sem vínculo com ela), a mais antiga da conta
+         select consultancy_id, role from memberships
+          where user_id = u.id
+          order by (consultancy_id = s.consultancy_id) desc nulls last, created_at, consultancy_id
+          limit 1) m on true
       where s.token_hash = $1 and s.expires_at > now()`,
     [sha256(token)],
   );

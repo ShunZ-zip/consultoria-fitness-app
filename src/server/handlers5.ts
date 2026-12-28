@@ -179,8 +179,8 @@ export const listStudentBilling = route(async (ctx) => {
 export const myBilling = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
   await markOverdue(ctx.db, a.consultancyId, new Date());
-  const charges = (await ctx.db.query<ChargeRow>(`select ${CH_COLS} from student_charges c join users u on u.id = c.student_id where c.student_id = $1 order by c.due_date desc`, [a.userId])).rows;
-  const contracts = (await ctx.db.query(`select id, description, amount_cents as "amountCents", due_day as "dueDay", active from student_contracts where student_id = $1 order by created_at desc`, [a.userId])).rows;
+  const charges = (await ctx.db.query<ChargeRow>(`select ${CH_COLS} from student_charges c join users u on u.id = c.student_id where c.student_id = $1 and c.consultancy_id = $2 order by c.due_date desc`, [a.userId, a.consultancyId])).rows;
+  const contracts = (await ctx.db.query(`select id, description, amount_cents as "amountCents", due_day as "dueDay", active from student_contracts where student_id = $1 and consultancy_id = $2 order by created_at desc`, [a.userId, a.consultancyId])).rows;
   return json({ contracts, charges: charges.map(chargeOut), simulated: !isProduction() });
 });
 
@@ -190,7 +190,7 @@ export const simulateMyPayment = route(async (ctx) => {
   const a = await requireActor(ctx, "student");
   if (!uuid.safeParse(ctx.params.id).success) notFound();
   const input = await body(ctx, z.object({ outcome: z.enum(["paid", "failed"]), method: z.enum(["pix", "boleto", "card"]).default("pix") }));
-  const c = (await ctx.db.query<{ provider_ref: string | null; amount_cents: number }>("select provider_ref, amount_cents from student_charges where id = $1 and student_id = $2", [ctx.params.id, a.userId])).rows[0];
+  const c = (await ctx.db.query<{ provider_ref: string | null; amount_cents: number }>("select provider_ref, amount_cents from student_charges where id = $1 and student_id = $2 and consultancy_id = $3", [ctx.params.id, a.userId, a.consultancyId])).rows[0];
   if (!c || !c.provider_ref) notFound();
   const out = await processPaymentEvent(ctx.db, { provider: SIMULATED, eventId: `sim:${uid()}`, type: input.outcome === "paid" ? "payment.confirmed" : "payment.failed", ref: c.provider_ref, amountCents: c.amount_cents, method: input.method });
   return json(out);

@@ -166,7 +166,7 @@ function ShellView({ me, logout, children, frame = false }: { me: Me | null; log
       )}
       <main className="wrap" id="conteudo" tabIndex={-1}>
         {me ? (frame ? <div key={refreshKey}>{children}</div> : <Fx animation="fade-up" stagger={35} distance={10} duration={260}>{children}</Fx>) : <Skeleton />}
-        <div className="signature">Cauã Henry | Musculação baseada em evidências{me ? ` · ${me.consultancyName}` : ""}</div>
+        <div className="signature">Cauã Henry | Musculação baseada em evidências{me ? ` · ${me.consultancyName}` : ""}{me?.role === "student" && <> · <Link href="/aluno/consultorias">Trocar consultoria</Link></>}</div>
       </main>
     </div>
   );

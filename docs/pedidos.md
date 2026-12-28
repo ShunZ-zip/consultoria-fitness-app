@@ -44,7 +44,7 @@ Registro, sem dados pessoais, do que foi pedido para o FisIQ nesta rodada de tra
 |---|---|
 | Aluno já conectado não vê a hero: vai direto para "Selecione a consultoria", sem login | Feito. A sessão passou a durar 90 dias (antes 14) |
 | Depois de escolher, tela principal com o resumo do que fazer (treino, check-in, avaliação etc.) | Feito |
-| Mostrar as várias consultorias que o aluno assina | **Parcial**: hoje cada conta pertence a uma única consultoria, então a lista mostra uma. Aceitar várias depende de mudar contas, convites e o isolamento dos dados (issue própria) |
+| Mostrar as várias consultorias que o aluno assina | Feito (ver item 7) |
 
 ## 6. Entrega
 
@@ -53,6 +53,14 @@ Registro, sem dados pessoais, do que foi pedido para o FisIQ nesta rodada de tra
 | Enviar para o repositório compartilhado, na `main` | Feito |
 | Publicar os pedidos em issues e em `.md` | Este arquivo e as issues |
 | Gerar um .zip com o que está na `main` | Feito fora do repositório |
+
+## 7. Várias consultorias e modo de teste
+
+| Pedido | Situação |
+|---|---|
+| Permitir que o aluno tenha mais de uma consultoria | Feito. Convite aceito com a conta que já existe; troca de consultoria no app; dados separados, com testes (issue #28) |
+| A visão do aluno ser um modo de teste que funciona, não uma imagem | Feito. O personal inicia, registra, vê o descanso, substitui e conclui na própria tela do aluno; nada é gravado |
+| Enviar para o GitHub e gerar o .zip | Feito |
 
 ## Pendências de verificação
 

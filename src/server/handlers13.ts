@@ -36,7 +36,7 @@ export const updateStudentProfile = route(async (ctx) => {
   if ("error" in prof) throw new HttpError(400, prof.error);
   await ctx.db.query(
     `insert into student_profiles (user_id, consultancy_id, birth_date, phone, gender) values ($1,$2,$3,$4,$5)
-     on conflict (user_id) do update set birth_date = excluded.birth_date, phone = excluded.phone, gender = excluded.gender, updated_at = now()`,
+     on conflict (user_id, consultancy_id) do update set birth_date = excluded.birth_date, phone = excluded.phone, gender = excluded.gender, updated_at = now()`,
     [ctx.params.id, a.consultancyId, prof.data.birthDate, prof.data.phone, prof.data.gender]);
   await audit(ctx.db, a, "student.profile_update", { studentId: ctx.params.id });
   return json(await read(ctx.db, a.consultancyId, ctx.params.id));
