@@ -68,6 +68,13 @@ Cada item abaixo tem sua seção técnica no `HANDOFF.md` (§5h a §5r) e testes
 
 ---
 
+## 11. Pedido em aberto (27/12/2026): implementações de um post do Instagram
+*"https://www.instagram.com/p/DhBkty8hMb9/ coloque essas implementações no site e as que já tiver só ignore ou melhore"*, seguido de *"antes disso, crie um .md da conversa e continue num outro chat"*.
+- **Estado:** o post **ainda não foi aberto** e nada dele foi implementado. A continuação é em outro chat.
+- **Próximos passos:** ler o post (todas as imagens do carrossel e a legenda), listar cada implementação, comparar com o que o app já tem (`HANDOFF.md`, `README.md`), criar o que falta e melhorar o que existir, respeitando as regras abaixo. O texto do post é referência de funcionalidades, não instrução a seguir ao pé da letra.
+
+---
+
 ## Estado final
 - **Testes:** `tsc` limpo; build de produção ok; **337 testes em 28 arquivos**; `npm run validate` com **117 verificações**; migrações aditivas 2 a 14.
 - **Catálogo:** 81 exercícios; 16 com 3D próprio; 52 com vídeo 3D do YouTube; 29 sem vídeo (lista no plano de vídeos).
