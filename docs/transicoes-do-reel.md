@@ -2,7 +2,7 @@
 
 Referência: Reel de @jorgedaweb, "10 transições sacanas que a IA não faz se você não pedir" (https://www.instagram.com/p/DhBkty8hMb9/, 16/12/2026). O post foi usado só como lista de funcionalidades; o código é todo próprio, sem dependências novas.
 
-Branch: `claude/transicoes-reel`, a partir de `origin/main`.
+Branch: `claude/transicoes-reel`, a partir de `origin/main`. Issues: [18](https://github.com/ShunZ-zip/consultoria-fitness-app/issues/18) (registro) e [19](https://github.com/ShunZ-zip/consultoria-fitness-app/issues/19) (pendências).
 
 ## O que cada item virou
 
