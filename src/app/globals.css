@@ -598,7 +598,7 @@ a.who-name:hover { text-decoration: underline; text-decoration-color: var(--v); 
 .card:has(a:focus-visible, summary:focus-visible) { border-color: var(--b); }
 @media (hover: hover) {
   .card:has(a, summary), .pk-card, .media-tile { transition: border-color .18s ease-out, box-shadow .18s ease-out, translate .18s ease-out; }
-  .card:has(a, summary):hover, .pk-card:hover, .media-tile:hover { border-color: var(--b); box-shadow: 0 10px 22px -12px var(--shadow); }
+  .card:has(a, summary):not(:has(input, select, textarea)):hover, .pk-card:hover, .media-tile:hover { border-color: var(--b); box-shadow: 0 10px 22px -12px var(--shadow); }
   .card:has(a, summary):not(:has(input, select, textarea, details[open])):hover, .pk-card:hover, .media-tile:hover { translate: 0 -2px; }
   .btn:not(:disabled):hover { translate: 0 -1px; }
   .btn:not(:disabled):active { translate: none; }

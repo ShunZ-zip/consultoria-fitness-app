@@ -3,7 +3,8 @@ import { useId, useMemo, useState } from "react";
 
 // Gráfico de linha de análise (SVG, sem dependências). API: data, gradientStops, dotColors, gridLines,
 // pinnedIndices, valueLabel. Passar o mouse, tocar ou focar (teclado) num ponto mostra os detalhes;
-// os pontos "fixados" mantêm o rótulo visível (aqui: recordes pessoais).
+// os pontos "fixados" ficam destacados (aqui: recordes pessoais) e o mais recente deles mostra o balão.
+// Só há um balão por vez: vários fixos se sobrepunham em telas estreitas.
 export const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 export interface AnalyticsDataPoint { date: string; label?: string; value: number }
@@ -55,7 +56,7 @@ export interface AnalyticsLineChartProps {
   /** Cor de pontos específicos, por índice. */
   dotColors?: Record<number, string>;
   gridLines?: number;
-  /** Índices cujo rótulo fica sempre visível. */
+  /** Índices destacados; o último mostra o balão enquanto nenhum outro ponto está ativo. */
   pinnedIndices?: number[];
   valueLabel?: string;
   ariaLabel?: string;
@@ -96,12 +97,14 @@ export function AnalyticsLineChart({ data, gradientStops = DEFAULT_GRADIENT, dot
   if (data.length === 0) return <p className="muted">Sem dados suficientes para este gráfico.</p>;
 
   const labelEvery = data.length > 9 ? Math.ceil(data.length / 9) : 1;
-  const shown = new Set([...pinnedIndices, ...(active !== null ? [active] : [])]);
+  const shown = active ?? pinnedIndices.at(-1) ?? null;
   const summary = ariaLabel ?? `Gráfico de linha com ${data.length} pontos: ${data.map((d) => `${dShort(d.date)} ${val(d.value)}`).join("; ")}`;
   const gid = `g${uid}`, ag = `a${uid}`;
 
   return (
-    <div style={{ position: "relative" }} data-slot="analytics-chart">
+    // a folga em cima é o lugar do balão do ponto mais alto, para não cobrir o título
+    <div style={{ paddingTop: 36 }} data-slot="analytics-chart">
+    <div style={{ position: "relative" }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} style={{ width: "100%", height: "auto", display: "block", overflow: "visible" }}
         onMouseLeave={() => setActive(null)}>
         <defs>
@@ -143,15 +146,15 @@ export function AnalyticsLineChart({ data, gradientStops = DEFAULT_GRADIENT, dot
         })}
       </svg>
 
-      {[...shown].map((i) => {
+      {(shown === null ? [] : [shown]).map((i) => {
         const p = geo.pts[i]; const d = data[i];
         if (!p || !d) return null;
-        const left = Math.min(88, Math.max(12, (p.x / W) * 100));
+        const left = (p.x / W) * 100; // o balão desloca na mesma proporção, então nunca passa das bordas
         return (
           <div key={i} role="status" data-testid="chart-tooltip" style={{
-            position: "absolute", left: `${left}%`, top: `${(p.y / H) * 100}%`, transform: "translate(-50%, calc(-100% - 14px))",
+            position: "absolute", left: `${left}%`, top: `${(p.y / H) * 100}%`, transform: `translate(-${left}%, calc(-100% - 14px))`,
             pointerEvents: "none", background: "var(--n)", color: "var(--g)", border: `1px solid ${dotColors[i] ?? "rgb(var(--fg-rgb) / .35)"}`, borderRadius: 6,
-            padding: "5px 9px", fontSize: 12, lineHeight: 1.25, whiteSpace: "nowrap", zIndex: active === i ? 3 : 2,
+            padding: "5px 9px", fontSize: 12, lineHeight: 1.25, whiteSpace: "nowrap", zIndex: 2,
             transition: `opacity 160ms ${EASE_OUT}`,
           }}>
             <div style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{val(d.value)}</div>
@@ -159,6 +162,7 @@ export function AnalyticsLineChart({ data, gradientStops = DEFAULT_GRADIENT, dot
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

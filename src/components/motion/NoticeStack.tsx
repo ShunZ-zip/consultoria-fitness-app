@@ -9,18 +9,18 @@ export default function NoticeStack({ notices, label }: { notices: Notice[]; lab
   const [open, setOpen] = useState(false);
   if (!notices.length) return null;
   const many = notices.length > 1;
-  const shown = open || !many ? notices : notices.slice(0, 1);
   return (
-    <section className={`stack${many && !open ? " closed" : ""}`} aria-label={label} data-testid="attention">
+    <section className={`stack${many ? " many" : ""}${many && !open ? " closed" : ""}`} aria-label={label} data-testid="attention">
       {many && (
         <button type="button" className="btn ghost small stack-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Empilhar avisos" : `Ver os ${notices.length} avisos`}
         </button>
       )}
+      {/* todos ficam montados: fechar anima a altura em vez de apagar os itens (CSS .stack) */}
       <ul>
-        {shown.map((n, i) => (
+        {notices.map((n, i) => (
           <li key={n.id} style={{ ["--i" as string]: i }}>
-            <Link href={n.href}><strong>{n.title}</strong><span>{n.detail}</span></Link>
+            <div><Link href={n.href}><strong>{n.title}</strong><span>{n.detail}</span></Link></div>
           </li>
         ))}
       </ul>

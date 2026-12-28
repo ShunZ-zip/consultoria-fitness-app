@@ -114,16 +114,24 @@ html[data-theme="dark"] input[type="checkbox"][role="switch"]::after { backgroun
 
 /* 6. Pilha de notificação */
 .stack { margin-bottom: 16px; }
-.stack ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.stack li { animation: stack-in .3s cubic-bezier(.34, 1.3, .64, 1) both; animation-delay: calc(var(--i) * 40ms); }
+.stack ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.stack li { animation: stack-in .3s cubic-bezier(.34, 1.3, .64, 1) backwards; animation-delay: calc(var(--i) * 40ms); }
+/* abrir e fechar: a altura de cada aviso extra vai de 0 ao tamanho e volta, no mesmo ritmo */
+.stack li { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .26s var(--ease-out), margin .26s var(--ease-out), opacity .22s ease, visibility .26s; }
+.stack li > div { min-height: 0; overflow: hidden; }
+.stack li + li { margin-top: 8px; }
+.stack.closed li + li { grid-template-rows: 0fr; margin-top: 0; opacity: 0; visibility: hidden; }
+.stack li a:focus-visible { outline-offset: -3px; }
 .stack li a { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; min-height: 52px; align-items: center; padding: 10px 14px;
   background: var(--n); border: 1px solid var(--line); border-left: 4px solid var(--b); border-radius: 6px; text-decoration: none; position: relative; z-index: 1; }
 .stack li span { color: var(--muted); font-size: 13px; }
 .stack-toggle { margin-bottom: 8px; }
-.stack.closed ul { position: relative; padding-bottom: 14px; }
-.stack.closed ul::before, .stack.closed ul::after { content: ""; position: absolute; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--n); }
-.stack.closed ul::before { left: 10px; right: 10px; bottom: 7px; }
-.stack.closed ul::after { left: 20px; right: 20px; bottom: 0; z-index: -1; }
+.stack.many ul { position: relative; padding-bottom: 0; transition: padding-bottom .26s var(--ease-out); }
+.stack.closed ul { padding-bottom: 14px; }
+.stack.many ul::before, .stack.many ul::after { content: ""; position: absolute; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--n); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.stack.closed ul::before, .stack.closed ul::after { opacity: 1; }
+.stack.many ul::before { left: 10px; right: 10px; bottom: 7px; }
+.stack.many ul::after { left: 20px; right: 20px; bottom: 0; z-index: -1; }
 @keyframes stack-in { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
 
 /* 7. Arrastar para o lado */
@@ -152,7 +160,7 @@ html[data-theme="dark"] input[type="checkbox"][role="switch"]::after { backgroun
 
 @media (prefers-reduced-motion: reduce) {
   .tcard, .fan-item, .swipe-front, .depth-slide { transition: none !important; }
-  .stack li { animation: none; }
+  .stack li { animation: none; transition: none; }
   .drawn-check circle, .drawn-check path { animation: none; stroke-dashoffset: 0; }
 }
 
