@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, clearOfflineCache } from "../lib/client";
+import { safeReturnTo } from "../lib/returnTo";
 import PasswordInput from "./PasswordInput";
 import SmoothInput from "./SmoothInput";
 
@@ -20,7 +21,8 @@ export default function LoginForm({ notice, idPrefix = "lf", autoFocus = false }
     const r = await api("/auth/login", "POST", { email, password });
     if (!r.ok) { setError(r.data?.error ?? "Falha ao entrar"); setBusy(false); return; }
     await clearOfflineCache();
-    router.replace("/");
+    // Se a pessoa chegou por um link para uma tela específica, volta para ela.
+    router.replace(safeReturnTo(new URLSearchParams(window.location.search).get("voltar")) ?? "/");
   }
 
   return (

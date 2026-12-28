@@ -422,7 +422,6 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .pk-trash { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: var(--g); cursor: pointer; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
 .pk-trash:hover { background: var(--panel2); }
 @media (prefers-reduced-motion: reduce) { .pk-drawer { animation: none; } }
-@media (max-width: 560px) { .pk-backdrop { padding: 0; align-items: stretch; } .pk-dialog { max-height: 100vh; height: 100%; border-radius: 0; } }
 
 /* Editor de treino: cabeçalho recolhível de cada exercício */
 .ex-toggle { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; flex: 1; min-width: 200px; color: var(--g); border-radius: 6px; }
@@ -530,3 +529,17 @@ a.who-name:hover { text-decoration: underline; text-decoration-color: var(--v); 
 .legal li { margin-bottom: 6px; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 24px; font-size: 13px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Puxar para atualizar */
+.ptr { position: fixed; left: 50%; top: -44px; z-index: 55; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--n); color: var(--g); border: 1px solid var(--line); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.ptr.ready { border-color: var(--v); background: var(--v); color: var(--ink); }
+
+/* No celular os diálogos sobem de baixo (folha inferior); tocar fora fecha. */
+@media (max-width: 560px) {
+  .pk-backdrop { align-items: flex-end; padding: 0; }
+  .pk-dialog { width: 100%; height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-up .24s ease-out; }
+  .pk-dialog:has(.pk-bar) { height: 92vh; height: 92dvh; }
+  .pk-dialog::before { content: ""; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line); }
+}
+@keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pk-dialog { animation: none; } }

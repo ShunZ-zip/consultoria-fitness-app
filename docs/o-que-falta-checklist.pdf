@@ -1,0 +1,532 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 5607
+>>
+stream
+0.5670000000000001 w
+0 G
+BT
+/F2 18 Tf
+20.6999999999999993 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 785.1970866141732586 Td
+(FisIQ: o que falta do checklist) Tj
+ET
+BT
+/F1 10.5 Tf
+12.0749999999999993 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 751.1813385826771992 Td
+(Checklist “tirar a cara de IA” \(35 itens\). Aqui só o que ainda não está concluído. Estado em 27/12/2026, no) Tj
+ET
+BT
+/F1 10.5 Tf
+12.0749999999999993 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 736.2994488188976447 Td
+(código do branch de trabalho; o site ainda não foi conferido publicado.) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 698.7403937007873083 Td
+(Depende de você ou da publicação) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 667.559291338582625 Td
+(16. Conectar um domínio personalizado) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 651.2600787401574962 Td
+(Escolher e comprar o domínio e apontar para a hospedagem. Depois, definir SITE_URL no build.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 635.6695275590550409 Td
+(Quem resolve: você \(compra\) e eu \(configuração\)) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 610.1577165354329964 Td
+(18. Remover marca d’água da IA) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 593.8585039370078675 Td
+(Conferir na versão publicada se a hospedagem exibe algum selo e, se o plano permitir, remover.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 578.2679527559055259 Td
+(Quem resolve: conferir após publicar) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 552.7561417322833677 Td
+(19 e 20. Política de Privacidade e Termos) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 536.4569291338582389 Td
+(As páginas existem em versão preliminar. Falta revisão jurídica, definir o responsável pelos dados e) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 520.8663779527557836 Td
+(um canal de contato.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 505.2758267716534988 Td
+(Quem resolve: você \(com apoio jurídico\)) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 479.7640157480314542 Td
+(24. Indexação no Google) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 463.4648031496062686 Td
+(Cadastrar o endereço no Search Console e pedir a indexação.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 447.8742519685038701 Td
+(Quem resolve: você \(conta Google\), depois do domínio) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 422.3624409448818255 Td
+(29. HTTPS) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 406.0632283464566399 Td
+(Confirmar o cadeado no endereço final.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 390.4726771653542983 Td
+(Quem resolve: conferir após publicar) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 364.9608661417321969 Td
+(31. Referências de sites reais) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 348.6616535433070112 Td
+(Escolher sites que você considera bem feitos para comparar o visual.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 333.0711023622046696 Td
+(Quem resolve: você) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 307.559291338582625 Td
+(33. Fotos reais do negócio) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 291.2600787401573825 Td
+(O app não tem nenhuma foto. Enviar fotos próprias, com autorização de quem aparecer.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 275.6695275590550409 Td
+(Quem resolve: você) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 238.8191338582676053 Td
+(Ainda falta verificar) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 207.6380314960629221 Td
+(26 e 30. Celulares pequenos e grandes) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 191.3388188976376796 Td
+(Conferir 320, 375 e 430 px e revisar em um aparelho real: tema escuro, “reduzir movimento” e) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 175.748267716535338 Td
+(teclado nas telas novas.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 160.1577165354329964 Td
+(Quem resolve: eu \(no navegador\) e você \(no aparelho\)) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 134.6459055118109518 Td
+(27. Testar todos os botões, links e formulários) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 118.3466929133857093 Td
+(Falta a passada completa, incluindo a validação por HTTP \(npm run validate\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 102.7561417322833677 Td
+(Quem resolve: eu) Tj
+ET
+BT
+/F2 11.5 Tf
+13.2249999999999996 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 77.2443307086613231 Td
+(28. Espaçamentos, alinhamentos e textos quebrados) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 60.9451181102360806 Td
+(Revisado em parte, só em tela de computador. Fecha junto com o item 26.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 658
+>>
+stream
+0.5670000000000001 w
+0 G
+BT
+/F1 10 Tf
+11.5 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 785.1970866141732586 Td
+(Quem resolve: eu) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 748.346692913385823 Td
+(Observação) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 728.5041732283464171 Td
+(Os demais itens foram tratados no código \(checklist aplicado no commit afefa5d; registro na issue) Tj
+ET
+BT
+/F1 11 Tf
+12.6499999999999986 TL
+0.055 0.106 0.169 rg
+51.0236220472441033 712.9136220472440755 Td
+(21\). O item 15 \(animações com propósito\) depende também do seu gosto ao usar o app.) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R 5 0 R ]
+/Count 2
+>>
+endobj
+7 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+19 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+20 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 7 0 R
+/F2 8 0 R
+/F3 9 0 R
+/F4 10 0 R
+/F5 11 0 R
+/F6 12 0 R
+/F7 13 0 R
+/F8 14 0 R
+/F9 15 0 R
+/F10 16 0 R
+/F11 17 0 R
+/F12 18 0 R
+/F13 19 0 R
+/F14 20 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+21 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261227232028-03'00')
+>>
+endobj
+22 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 23
+0000000000 65535 f 
+0000006657 00000 n 
+0000008482 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000005811 00000 n 
+0000005948 00000 n 
+0000006720 00000 n 
+0000006845 00000 n 
+0000006975 00000 n 
+0000007108 00000 n 
+0000007246 00000 n 
+0000007370 00000 n 
+0000007499 00000 n 
+0000007631 00000 n 
+0000007767 00000 n 
+0000007895 00000 n 
+0000008022 00000 n 
+0000008151 00000 n 
+0000008284 00000 n 
+0000008386 00000 n 
+0000008732 00000 n 
+0000008818 00000 n 
+trailer
+<<
+/Size 23
+/Root 22 0 R
+/Info 21 0 R
+/ID [ <2327D697FA052C20779016C8BC586F02> <2327D697FA052C20779016C8BC586F02> ]
+>>
+startxref
+8922
+%%EOF

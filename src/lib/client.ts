@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { loginUrl } from "./returnTo";
 
 export interface Me { id: string; name: string; email: string; role: "trainer" | "student"; consultancyName: string }
 
@@ -44,7 +45,7 @@ export function useSession(role?: "trainer" | "student", enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     api<Me>("/me").then((r) => {
-      if (!r.ok) return router.replace("/login");
+      if (!r.ok) return router.replace(loginUrl(window.location.pathname + window.location.search));
       if (role && r.data.role !== role) return router.replace(r.data.role === "trainer" ? "/personal" : "/aluno");
       setMe(r.data);
     });

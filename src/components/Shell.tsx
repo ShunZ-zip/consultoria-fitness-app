@@ -6,6 +6,7 @@ import { api, FrameContext, useSession, type Me } from "../lib/client";
 import Backdrop from "./Backdrop";
 import Fx from "./Fx";
 import Icon, { type IconName } from "./Icon";
+import PullToRefresh from "./PullToRefresh";
 import Skeleton from "./Skeleton";
 import ThemeToggle from "./ThemeToggle";
 import Wordmark from "./Wordmark";
@@ -53,6 +54,7 @@ function ShellView({ me, logout, children, frame = false }: { me: Me | null; log
   const path = usePathname();
   const [unread, setUnread] = useState(0);
   const [fbOpen, setFbOpen] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);   // muda ao puxar para atualizar: a tela remonta e busca os dados de novo
 
   useEffect(() => {
     if (!me) return;
@@ -90,6 +92,7 @@ function ShellView({ me, logout, children, frame = false }: { me: Me | null; log
       <a className="skip" href="#conteudo">Pular para o conteúdo</a>
       <Fx fx="linked" effect="bar" target="body" start="top top" end="bottom bottom" className="read-progress" />
       <Backdrop />
+      {frame && me && <PullToRefresh path={path ?? ""} onRefresh={() => setRefreshKey((k) => k + 1)} />}
       <div className="top">
         <Wordmark />
         {me && (
@@ -117,7 +120,7 @@ function ShellView({ me, logout, children, frame = false }: { me: Me | null; log
         </nav>
       )}
       <main className="wrap" id="conteudo" tabIndex={-1}>
-        {me ? (frame ? children : <Fx animation="fade-up" stagger={55} distance={18} duration={550}>{children}</Fx>) : <Skeleton />}
+        {me ? (frame ? <div key={refreshKey}>{children}</div> : <Fx animation="fade-up" stagger={55} distance={18} duration={550}>{children}</Fx>) : <Skeleton />}
         <div className="signature">Cauã Henry | Musculação baseada em evidências{me ? ` · ${me.consultancyName}` : ""}</div>
       </main>
     </div>
