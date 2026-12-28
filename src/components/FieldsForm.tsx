@@ -13,7 +13,7 @@ export default function FieldsForm({ fields, value, onChange, errors = {}, idPre
         const id = `${idPrefix}-${f.id}`;
         const v = value[f.id];
         return (
-          <div key={f.id} style={{ marginBottom: 14 }}>
+          <div key={f.id} className="ff-q">
             <label htmlFor={id} style={{ color: "var(--g)", fontSize: 14, margin: "0 0 6px" }}>
               {f.label}{f.unit ? ` (${f.unit})` : ""}{f.required ? " *" : ""}
             </label>
@@ -23,25 +23,25 @@ export default function FieldsForm({ fields, value, onChange, errors = {}, idPre
                 onChange={(e) => { const t = e.target.value.replace(",", "."); set(f.id, t.trim() === "" ? null : Number.isNaN(Number(t)) ? (v as number | null) ?? null : Number(t)); }} />
             )}
             {f.type === "scale" && (
-              <div className="row" style={{ gap: 12, alignItems: "flex-end" }}>
+              <>
                 <RangeBubble id={id} min={f.min ?? 0} max={f.max ?? 10} value={typeof v === "number" ? v : null} onChange={(n) => set(f.id, n)} />
-                <b style={{ minWidth: 56, textAlign: "right", paddingBottom: 12 }}>{typeof v === "number" ? `${v}/${f.max ?? 10}` : "—"}</b>
-              </div>
+                <div className="ff-ends muted" aria-hidden="true"><span>{f.min ?? 0}</span><span>{f.max ?? 10}</span></div>
+              </>
             )}
             {f.type === "yesno" && (
-              <div className="row" role="radiogroup" aria-labelledby={id}>
+              <div className="ff-opts" role="radiogroup" aria-label={f.label}>
                 {[["Sim", true], ["Não", false]].map(([lbl, val]) => (
-                  <label key={String(lbl)} style={{ display: "flex", gap: 6, alignItems: "center", margin: 0, color: "var(--g)", cursor: "pointer" }}>
-                    <input type="radio" name={id} checked={v === val} onChange={() => set(f.id, val as boolean)} style={{ width: 18, height: 18, accentColor: "#2AC38B" }} /> {lbl as string}
+                  <label key={String(lbl)} className="ff-opt">
+                    <input type="radio" name={id} checked={v === val} onChange={() => set(f.id, val as boolean)} /> {lbl as string}
                   </label>
                 ))}
               </div>
             )}
             {f.type === "choice" && (
-              <div role="radiogroup" aria-labelledby={id}>
+              <div className="ff-opts col" role="radiogroup" aria-label={f.label}>
                 {(f.options ?? []).map((o) => (
-                  <label key={o} style={{ display: "flex", gap: 8, alignItems: "center", margin: "4px 0", color: "var(--g)", cursor: "pointer" }}>
-                    <input type="radio" name={id} checked={v === o} onChange={() => set(f.id, o)} style={{ width: 18, height: 18, accentColor: "#2AC38B" }} /> {o}
+                  <label key={o} className="ff-opt">
+                    <input type="radio" name={id} checked={v === o} onChange={() => set(f.id, o)} /> {o}
                   </label>
                 ))}
               </div>

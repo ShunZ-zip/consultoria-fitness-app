@@ -14,6 +14,7 @@ import { prescribedText, SET_TYPE_LABEL, type PrescribedSetView } from "../../..
 import type { Permissions } from "../../../../lib/permissions";
 import { SyncQueue, type QueuedOp, type Sender } from "../../../../lib/syncQueue";
 import type { MuscleVolume } from "../../../../lib/volume";
+import { uid } from "../../../../lib/uid";
 
 interface PSet extends PrescribedSetView { id: string; position: number }
 interface PEx { id: string; exerciseId: string; name: string; combinationId?: string | null; alternatives: { id: string; name: string }[]; sets: PSet[] }
@@ -32,7 +33,7 @@ const kEx = (ex: string, pos: number) => `e:${ex}:${pos}`;
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
-const blank = (): Form => ({ setId: crypto.randomUUID(), reps: "", loadKg: "", rir: "", restS: "", saved: false });
+const blank = (): Form => ({ setId: uid(), reps: "", loadKg: "", rir: "", restS: "", saved: false });
 const fromLogged = (d: Logged): Form => ({ setId: d.id, reps: str(d.reps), loadKg: str(d.loadKg), rir: str(d.rir), restS: str(d.restS), saved: true });
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
@@ -171,7 +172,7 @@ export default function Registro() {
   /** O registro é criado localmente (id gerado aqui) e enviado pela fila; funciona sem rede. */
   function ensureLog(): string {
     if (logRef.current && !logRef.current.finishedAt) return logRef.current.id;
-    const nl: Log = { id: crypto.randomUUID(), startedAt: new Date().toISOString(), finishedAt: null, exerciseOrder: null, substitutions: [], extraExercises: [], sets: [] };
+    const nl: Log = { id: uid(), startedAt: new Date().toISOString(), finishedAt: null, exerciseOrder: null, substitutions: [], extraExercises: [], sets: [] };
     logRef.current = nl; setLog(nl);
     enqueue({ id: `log:${nl.id}`, method: "POST", path: `/versions/${id}/logs`, body: { id: nl.id, startedAt: nl.startedAt }, label: "Início do treino" });
     return nl.id;
@@ -210,7 +211,7 @@ export default function Registro() {
       }
       return next;
     });
-    enqueue({ id: `complete:${current.id}:${crypto.randomUUID()}`, method: "PUT", path: `/logs/${current.id}/exercise-completion`,
+    enqueue({ id: `complete:${current.id}:${uid()}`, method: "PUT", path: `/logs/${current.id}/exercise-completion`,
       body: { exerciseIds: ids, completed }, label: "Confirmação de exercício" });
   }
 
@@ -245,7 +246,7 @@ export default function Registro() {
   function addExtra() {
     if (!addId) return;
     const logId = ensureLog();
-    const xid = crypto.randomUUID();
+    const xid = uid();
     const ex: Extra = { id: xid, exerciseId: addId, name: catalog.find((c) => c.id === addId)?.name ?? "", position: extras.length + 1 };
     setExtras((p) => [...p, ex]);
     setForms((p) => ({ ...p, [kEx(xid, 1)]: blank() }));

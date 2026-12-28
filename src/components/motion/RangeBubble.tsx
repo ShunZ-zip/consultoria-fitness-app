@@ -10,7 +10,9 @@ export default function RangeBubble({ id, min, max, value, onChange }: {
     <span className="range-bubble">
       <output className={`rb-tip${value === null ? " empty" : ""}`} htmlFor={id} aria-hidden="true" style={{ left: `calc(${pct}% + ${12 - pct * 0.24}px)` }}>{value ?? "—"}</output>
       <input id={id} type="range" min={min} max={max} step={1} value={shown} onChange={(e) => onChange(Number(e.target.value))}
-        style={{ ["--pct" as string]: `${pct}%` }} aria-valuetext={value === null ? "não respondido" : String(value)} />
+        // tocar no valor do meio não dispara "change": o clique também conta como resposta
+        onClick={(e) => onChange(Number(e.currentTarget.value))}
+        style={{ ["--pct" as string]: value === null ? "0%" : `${pct}%` }} aria-valuetext={value === null ? "não respondido" : String(value)} />
     </span>
   );
 }

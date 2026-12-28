@@ -624,3 +624,32 @@ html[data-theme="dark"] .pk-dialog, html[data-theme="dark"] .pk-drawer, html[dat
 /* Tela do aluno: detalhes recolhidos. */
 .rt-old { margin: 16px 0; }
 .rt-old > summary, .eng-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; }
+
+/* Formulários de perguntas (check-in e avaliações): opções em botões grandes, fáceis de tocar. */
+.ff-q { padding: 14px 0; border-bottom: 1px solid var(--line); scroll-margin: 90px; }
+.ff-q:last-child { border-bottom: 0; }
+.ff-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ff-opts.col { flex-direction: column; }
+.ff-opt { display: flex; align-items: center; gap: 10px; flex: 1 1 120px; min-height: 48px; margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--g); font-size: 15px; cursor: pointer; transition: border-color .18s, background-color .18s, scale .12s; }
+.ff-opts.col .ff-opt { flex: 0 0 auto; }
+.ff-opt input { width: 20px; height: 20px; min-width: 20px; min-height: 20px; margin: 0; flex: none; accent-color: #2AC38B; }
+.ff-opt:has(input:checked) { border-color: var(--v); background: rgba(42, 195, 139, .14); font-weight: 600; }
+.ff-opt:has(input:focus-visible) { outline: 2px solid var(--g); outline-offset: 2px; }
+.ff-opt:active { scale: .98; }
+/* Check-in */
+.ck { max-width: 640px; margin-inline: auto; }
+.ck-progress { display: flex; align-items: center; gap: 12px; }
+.ck-progress progress { flex: 1; min-width: 0; height: 6px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
+.ck-progress progress::-webkit-progress-bar { background: var(--line); }
+.ck-progress progress::-webkit-progress-value { background: var(--v); transition: width .25s ease; }
+.ck-progress progress::-moz-progress-bar { background: var(--v); }
+.ck .ck-send { width: 100%; min-height: 50px; margin-top: 8px; }
+.ck-note { margin: 12px 0 0; font-size: 12px; }
+.ck-ok { text-align: center; padding-block: 32px; }
+.ck-ok h2 { margin: 12px 0 4px; }
+.ck-ok-ic { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--v); color: #0E1B2B; font-size: 28px; }
+.ck-ok-ic .ic { margin: 0; }
+.ck-ok .btn { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .ff-opt, .ck-progress progress::-webkit-progress-value { transition: none; } }
+.ff-ends { display: flex; justify-content: space-between; font-size: 12px; margin-top: -6px; padding-inline: 6px; }
+.ck .ff-q .rb-tip.empty { visibility: hidden; }

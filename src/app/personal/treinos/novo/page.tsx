@@ -9,6 +9,7 @@ import { api, useMe } from "../../../../lib/client";
 import { SET_TYPE_LABEL } from "../../../../lib/format";
 import { APP_PRESETS, appPreset, cloneSets, type PresetSet } from "../../../../lib/setPresets";
 import { computeVolume, DEFAULT_INDIRECT_WEIGHT, type SetType } from "../../../../lib/volume";
+import { uid } from "../../../../lib/uid";
 
 interface Student { id: string; name: string }
 interface Exercise { id: string; name: string; muscle: string; equipment: string; official: boolean; primaryMuscles: string[]; secondaryMuscles: string[] }
@@ -203,7 +204,7 @@ function Builder() {
   function combine() {
     const [first, second] = selectedExercises;
     if (!first || !second || first.exerciseId === second.exerciseId) return;
-    const combinationId = crypto.randomUUID();
+    const combinationId = uid();
     setList((items) => items.flatMap((item) => item.key === first.key
       ? [{ ...first, combinationId }, { ...second, combinationId }] : item.key === second.key ? [] : [item]));
     setSelected([]);

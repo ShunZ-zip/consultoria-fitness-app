@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/client";
+import { uid } from "../lib/uid";
 
 interface Msg { id: string; mine: boolean; senderName: string; body: string; exercise: { id: string; name: string } | null; createdAt: string; readAt: string | null }
 interface Ex { id: string; name: string }
@@ -25,7 +26,7 @@ export default function ChatThread({ base, exercises = [] }: { base: string; exe
   async function send() {
     const body = text.trim(); if (!body) return;
     setBusy(true); setError("");
-    const r = await api(base, "POST", { id: crypto.randomUUID(), body, exerciseId: exId || null });
+    const r = await api(base, "POST", { id: uid(), body, exerciseId: exId || null });
     setBusy(false);
     if (!r.ok) return setError(r.data?.error ?? "Não foi possível enviar.");
     setText(""); setExId(""); load();
